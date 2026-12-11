@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { Play } from 'lucide-react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -15,6 +16,10 @@ export function CommitMedia({ images, preview, compact = false }: { images?: Com
   const width = screen - Space.rail - Space.gutter;
   const shown = (images ?? []).filter((image) => typeof image.url === 'string' && image.url !== '').slice(0, 4);
   const view = (image: CommitImage) => router.push({ pathname: '/image', params: viewerParams(shown.map((candidate) => ({ url: candidate.url, alt: candidate.description })), shown.indexOf(image)) });
+
+  // A page without an image of its own may still be a video with a still, which the card shows under a play mark.
+  const poster = preview?.image_url || preview?.embed?.poster || null;
+  const plays = preview?.embed?.kind === 'video' && Boolean(poster);
 
   if (shown.length === 0 && !preview?.url) {
     return null;
@@ -56,12 +61,21 @@ export function CommitMedia({ images, preview, compact = false }: { images?: Com
 
       {preview?.url && (
         <Pressable onPress={() => openLink(preview.url)} style={[styles.card, { borderColor: theme.hairline }]} accessibilityRole="link" accessibilityLabel={preview.title ?? preview.url}>
-          {preview.image_url && !compact && (
-            <Image source={{ uri: preview.image_url }} style={{ width: '100%', height: Math.round((width - 2) * 0.5), backgroundColor: theme.wash }} contentFit="cover" cachePolicy="disk" recyclingKey={preview.image_url} transition={0} />
+          {poster && !compact && (
+            <View>
+              <Image source={{ uri: poster }} style={{ width: '100%', height: Math.round((width - 2) * 0.5), backgroundColor: theme.wash }} contentFit="cover" cachePolicy="disk" recyclingKey={poster} transition={0} />
+              {plays && (
+                <View style={styles.playLayer} pointerEvents="none">
+                  <View style={styles.play}>
+                    <Play size={20} color="#ffffff" fill="#ffffff" strokeWidth={2} />
+                  </View>
+                </View>
+              )}
+            </View>
           )}
           <View style={styles.cardBody}>
             <Text variant="mono" muted numberOfLines={1} style={styles.site}>
-              {preview.site_name || hostOf(preview.url)}
+              {preview.site_name || preview.embed?.provider || hostOf(preview.url)}
             </Text>
             {preview.title ? (
               <Text variant="name" numberOfLines={2} style={styles.title}>{preview.title}</Text>
@@ -89,4 +103,6 @@ const styles = StyleSheet.create({
   cardBody: { padding: 10, gap: 2 },
   site: { fontSize: 12, lineHeight: 16 },
   title: { fontSize: 14 },
+  playLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 48, height: 48, borderRadius: Radius.full, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0, 0, 0, 0.6)' },
 });

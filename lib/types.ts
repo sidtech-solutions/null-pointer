@@ -112,7 +112,10 @@ export type ReplyPreview = {
 
 export type CommitImage = { id?: string; url: string; width?: number; height?: number; description?: string | null };
 
-export type LinkPreview = { url: string; title?: string | null; description?: string | null; image_url?: string | null; site_name?: string | null; /** The server has not fetched the page yet; ask again for the card. */ is_pending?: boolean };
+/** A link the web plays in place, like a YouTube video: who serves it, what kind it is, and a still to show before it plays. */
+export type LinkEmbed = { provider: string; kind: 'video' | 'audio' | string; src: string; aspect_ratio?: string | null; height?: number | null; poster?: string | null };
+
+export type LinkPreview = { url: string; title?: string | null; description?: string | null; image_url?: string | null; site_name?: string | null; /** The server has not fetched the page yet; ask again for the card. */ is_pending?: boolean; embed?: LinkEmbed | null };
 
 /** A commit as the web's public commit search answers it: the model with its author under `user`, not a CommitResource. */
 export type CommitHit = { id: string; body: string; created_at: string | null; replies_count?: number; stars_count?: number; user?: Pick<User, 'id' | 'handle' | 'name' | 'avatar_url' | 'lane'> | null };

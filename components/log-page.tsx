@@ -5,6 +5,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
+import { LiveNow } from '@/components/live-now';
 import { Feed, type FeedItem, feedItems } from '@/components/feed';
 import { FollowingEmpty } from '@/components/following-empty';
 import { NewCommitsPill } from '@/components/new-commits-pill';
@@ -197,6 +198,7 @@ export function LogPage({ log, active, onTrending, ref }: { log: LogName; active
           <View>
             <OutboxBanner />
             {refreshFailed ? <RefreshFailed onRetry={() => query.refetch()} /> : null}
+            {log === 'following' ? <LiveNow /> : null}
             {log === 'following' && commits.length > 0 ? <WhoToFollow /> : null}
           </View>
         }

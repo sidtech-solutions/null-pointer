@@ -144,6 +144,7 @@ function RootLayoutNav() {
           <Stack.Screen name="settings/safety" />
           <Stack.Screen name="settings/devices" />
           <Stack.Screen name="settings/language" />
+          <Stack.Screen name="settings/live" />
           <Stack.Screen name="settings/moderation" />
           <Stack.Screen name="settings/feedback" />
           <Stack.Screen name="scheduled" />

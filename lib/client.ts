@@ -474,6 +474,26 @@ export const api = {
     await send('PUT', 'me/lane', {}, color ? { lane: null, color } : { lane });
   },
 
+  /**
+   * Marks the user live on a YouTube or Twitch stream for 1 to 12 hours, as Go live does on the web. Answers as `me`
+   * does, the user now carrying the stream. 422 for a link that is neither.
+   */
+  async goLive(url: string, hours: number): Promise<CurrentUser> {
+    return currentUser(await send('PUT', 'me/live', {}, { url, hours }));
+  },
+
+  /** Ends the stream early. Answers as `me` does. */
+  async endLive(): Promise<CurrentUser> {
+    return currentUser(await send('DELETE', 'me/live'));
+  },
+
+  /** A few of the people the user follows who are live right now, each with their stream. */
+  async liveFollowing(): Promise<User[]> {
+    const json = await send('GET', 'me/live-following');
+
+    return Array.isArray(json.data) ? json.data.filter((user: User) => user && typeof user.handle === 'string') : [];
+  },
+
   async setPasteisMode(enabled: boolean): Promise<void> {
     await send('PUT', 'me/pasteis-mode', {}, { enabled });
   },

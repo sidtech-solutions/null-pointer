@@ -312,6 +312,14 @@ export default function SettingsScreen() {
         )}
 
         <Section>
+          <SettingsHeading title="Live" description="Streaming on YouTube or Twitch? Put a live marker on your avatar that sends people to it." />
+          <Pressable onPress={() => router.push('/settings/live')} style={[styles.link, { borderColor: theme.hairline, backgroundColor: theme.surface }]} accessibilityRole="button">
+            <Text variant="nav">{me.data?.user.live ? 'You are live' : 'Go live'}</Text>
+            <ChevronRight size={18} color={theme.inkMuted} strokeWidth={2} />
+          </Pressable>
+        </Section>
+
+        <Section>
           <SettingsHeading title="Language and time" description="The language commits are translated into, and the time zone your profile can show." />
           <Pressable onPress={() => router.push('/settings/language')} style={[styles.link, { borderColor: theme.hairline, backgroundColor: theme.surface }]} accessibilityRole="button">
             <Text variant="nav">Translation and time zone</Text>

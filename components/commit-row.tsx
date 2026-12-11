@@ -14,6 +14,7 @@ import { Text } from '@/components/text';
 import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
 import { relativeTime, shortHash } from '@/lib/display';
 import { openLink } from '@/lib/links';
+import { isOwnCommit } from '@/lib/profiles';
 import type { Commit } from '@/lib/types';
 
 export const CommitRow = memo(function CommitRow({
@@ -74,7 +75,7 @@ export const CommitRow = memo(function CommitRow({
   // The server says which @mentions name an organization; those open its page, the rest a profile.
   const orgMentions = commit.mentions?.filter((mention) => mention.kind === 'organization').map((mention) => mention.handle.toLowerCase()) ?? [];
   const openMention = handlers.onOpenAuthor ? (username: string) => (orgMentions.includes(username.toLowerCase()) && handlers.onOpenOrg ? handlers.onOpenOrg(username) : handlers.onOpenAuthor?.({ handle: username } as Commit['author'])) : undefined;
-  const isOwn = viewerId !== undefined && String(commit.author?.id) === String(viewerId);
+  const isOwn = isOwnCommit(commit, viewerId, handlers.organizationIds);
   // A translation showing takes the body's place; its source and a way back sit under it.
   const translation = commit.translated && commit.translation?.translated ? commit.translation : null;
   const segments = translation ? (folded && translation.translated?.preview_segments ? translation.translated.preview_segments : translation.translated?.body_segments) : folded && commit.preview_segments ? commit.preview_segments : commit.body_segments;

@@ -178,6 +178,7 @@ function currentUser(json: any): CurrentUser {
             unread_count: Number(remotes.unread_count ?? 0),
           }
         : null,
+    organizations: Array.isArray(data.organizations) ? data.organizations.filter((organization: unknown) => organization !== null && typeof organization === 'object' && typeof (organization as { handle?: unknown }).handle === 'string') : [],
   };
 }
 
@@ -425,10 +426,15 @@ export const api = {
   /**
    * The API accepts parentId or quotedCommitId, not both. A poll goes only on a
    * top-level commit without images; images may go on anything. The body may be
-   * empty when there are images.
+   * empty when there are images. `author` is the handle of an organization the
+   * user is a member of, to post as it instead of as themselves.
    */
-  async createCommit(body: string, options: { parentId?: string | null; quotedCommitId?: string | null; images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null } = {}): Promise<Commit> {
+  async createCommit(body: string, options: { parentId?: string | null; quotedCommitId?: string | null; images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null; author?: string | null } = {}): Promise<Commit> {
     const payload: Record<string, unknown> = { body };
+
+    if (options.author) {
+      payload.author = options.author;
+    }
 
     if (options.parentId) {
       payload.parent_id = options.parentId;
@@ -656,10 +662,15 @@ export const api = {
 
   /**
    * Queues a top-level commit for a moment up to 30 days away, `scheduledAt` as ISO 8601 with its offset.
-   * Images and a poll go as on a commit; up to 10 can wait at once.
+   * Images and a poll go as on a commit; up to 10 can wait at once. Queued as an organization, it is canceled if
+   * the user left it by then.
    */
-  async scheduleCommit(body: string, scheduledAt: string, options: { images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null } = {}): Promise<ScheduledCommit> {
+  async scheduleCommit(body: string, scheduledAt: string, options: { images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null; author?: string | null } = {}): Promise<ScheduledCommit> {
     const payload: Record<string, unknown> = { body, scheduled_at: scheduledAt };
+
+    if (options.author) {
+      payload.author = options.author;
+    }
 
     if (options.poll) {
       payload.poll = { options: options.poll.options, duration: options.poll.duration };

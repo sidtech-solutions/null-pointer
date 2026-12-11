@@ -23,6 +23,9 @@ export function useCommitHandlers(): CommitHandlers {
   const account = useAccount();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.me(), enabled: account.status === 'signed-in', staleTime: 60_000 });
   const pasteisLeft = me.data?.pasteis_mode ? (me.data.pasteis_remaining ?? 10) : null;
+  // A commit from an organization the user belongs to is theirs too. Joined into a string so the handlers below keep
+  // their identity until the list itself changes.
+  const organizationKey = (me.data?.organizations ?? []).map((organization) => String(organization.id)).join(',');
 
   const star = useMutation({
     mutationFn: (commit: Commit) => (commit.starred ? api.unstar(commit.id) : api.star(commit.id)),
@@ -200,8 +203,9 @@ export function useCommitHandlers(): CommitHandlers {
         pastel.mutate(commit);
       },
       pasteisLeft,
+      organizationIds: organizationKey === '' ? [] : organizationKey.split(','),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [router, pasteisLeft],
+    [router, pasteisLeft, organizationKey],
   );
 }

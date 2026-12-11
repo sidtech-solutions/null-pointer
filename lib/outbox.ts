@@ -22,6 +22,8 @@ export type OutboxItem = {
   parentId: string | null;
   quotedCommitId: string | null;
   poll: NewPoll | null;
+  /** The handle of the organization it goes out as; absent or null when it goes out as the user. */
+  author?: string | null;
   images: Attachment[];
   createdAt: string;
   attempts: number;
@@ -77,7 +79,7 @@ function folder(): Directory {
 }
 
 /** Keeps the draft and copies its images somewhere the system will not clean up before they are sent. */
-export async function enqueue(draft: { body: string; parentId?: string | null; quotedCommitId?: string | null; poll?: NewPoll | null; images: Attachment[] }): Promise<OutboxItem> {
+export async function enqueue(draft: { body: string; parentId?: string | null; quotedCommitId?: string | null; poll?: NewPoll | null; author?: string | null; images: Attachment[] }): Promise<OutboxItem> {
   const id = randomHex(8);
   const kept: Attachment[] = [];
 
@@ -97,6 +99,7 @@ export async function enqueue(draft: { body: string; parentId?: string | null; q
     parentId: draft.parentId ?? null,
     quotedCommitId: draft.quotedCommitId ?? null,
     poll: draft.poll ?? null,
+    author: draft.author ?? null,
     images: kept,
     createdAt: new Date().toISOString(),
     attempts: 0,
@@ -159,7 +162,7 @@ export async function push(queryClient: QueryClient): Promise<number> {
 
       try {
         const { uploads, descriptions } = await toUploads(item.images);
-        const created = await api.createCommit(item.body, { parentId: item.parentId, quotedCommitId: item.quotedCommitId, images: uploads, descriptions, poll: item.poll });
+        const created = await api.createCommit(item.body, { parentId: item.parentId, quotedCommitId: item.quotedCommitId, images: uploads, descriptions, poll: item.poll, author: item.author ?? null });
 
         forgetFiles(item);
         write(read().filter((candidate) => candidate.id !== item.id));

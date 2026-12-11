@@ -47,6 +47,7 @@ import { notify } from "@/lib/haptics";
 import { useKeyboardShown } from "@/lib/keyboard";
 import { isOnline } from "@/lib/network";
 import { enqueue, isOffline } from "@/lib/outbox";
+import { isOwnCommit } from "@/lib/profiles";
 import { dropStash, getStash, putStash } from "@/lib/stash";
 import { threadRows } from "@/lib/timeline";
 import { toast } from "@/lib/toast";
@@ -249,10 +250,10 @@ export default function CommitScreen() {
     () => replies.data?.pages.flatMap((page) => page.data) ?? [],
     [replies.data],
   );
+  // Theirs, or from an organization they belong to: either may delete it.
   const isOwn =
     commit !== undefined &&
-    account.user !== null &&
-    String(commit.author?.id) === String(account.user.id);
+    isOwnCommit(commit, account.user?.id, handlers.organizationIds);
   const accent = account.user
     ? laneColor(theme, account.user.lane)
     : theme.primary;

@@ -51,6 +51,9 @@ export type Organization = {
   admins?: User[];
 };
 
+/** An organization the user belongs to, which they may post as: with its id, as a commit's author carries it, and their role in it. */
+export type MemberOrganization = Organization & { id: string; role: 'admin' | 'member' | string | null };
+
 /** An organization as its own page gets it: with whether the reader follows it, may claim it, and where its members manage it on the web. */
 export type OrganizationPage = Organization & { is_following: boolean; can_claim: boolean; settings_url: string | null };
 
@@ -71,7 +74,7 @@ export type IssueSuggestion = { number: number; title: string; url: string };
 export type ScheduledStatus = 'scheduled' | 'pending' | 'approved' | 'rejected' | 'deleted';
 
 /** A commit waiting in the user's queue, or one already submitted and what became of it. */
-export type ScheduledCommit = { id: string; body: string | null; body_segments?: BodySegment[] | null; preview_segments?: BodySegment[] | null; poll_options: string[] | null; image_count: number; scheduled_at: string; submitted_at: string | null; status: ScheduledStatus };
+export type ScheduledCommit = { id: string; /** The organization it goes out as, or null when it goes out as the user. */ author?: User | null; body: string | null; body_segments?: BodySegment[] | null; preview_segments?: BodySegment[] | null; poll_options: string[] | null; image_count: number; scheduled_at: string; submitted_at: string | null; status: ScheduledStatus };
 
 export type ReplyPreview = {
   data: Commit[];
@@ -206,6 +209,8 @@ export type CurrentUser = {
   pasteis_resets_at: string | null;
   /** null while Remotes are turned off. */
   remotes: RemotesSettings | null;
+  /** The organizations the user is a member of, oldest membership first: who they may post as. Absent on an answer cached by an older build. */
+  organizations?: MemberOrganization[];
 };
 
 export type RemotesFrom = 'following' | 'everyone';

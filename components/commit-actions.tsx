@@ -8,6 +8,7 @@ import { Radius, useTheme } from '@/constants/theme';
 import { baseUrl } from '@/lib/client';
 import { compact as compactCount, count } from '@/lib/display';
 import { showOptions } from '@/lib/options';
+import { isOrganization, isOwnCommit } from '@/lib/profiles';
 import type { Commit, User } from '@/lib/types';
 
 export type CommitHandlers = {
@@ -32,6 +33,8 @@ export type CommitHandlers = {
   onVote?: (commit: Commit, optionId: string) => void;
   /** Pastéis left today, or null when the mode is off. */
   pasteisLeft?: number | null;
+  /** Ids of the organizations the user is a member of: a commit from one of them is theirs too. */
+  organizationIds?: readonly string[];
 };
 
 /** Every control in the row is at least 44pt tall and 48pt wide: a thumb target, not a pointer target. */
@@ -79,12 +82,16 @@ export function CommitActions({
   handlers: CommitHandlers;
 }) {
   const theme = useTheme();
-  const isOwn = viewerId !== undefined && String(commit.author?.id) === String(viewerId);
+  const isOwn = isOwnCommit(commit, viewerId, handlers.organizationIds);
+  // Only a person's own commit goes on their profile; one they posted as an organization is the organization's.
+  const isPersonal = viewerId !== undefined && String(commit.author?.id) === String(viewerId);
   const isApproved = commit.status === 'approved' || commit.status === '';
   const pasteis = handlers.pasteisLeft ?? null;
-  const canGivePastel = pasteis !== null && !isOwn && isApproved && viewerId !== undefined;
+  // Pastéis go to people: the server has none to give an organization's commit.
+  const canGivePastel = pasteis !== null && !isOwn && !isOrganization(commit.author) && isApproved && viewerId !== undefined;
   const pastelCount = commit.pasteis_count ?? 0;
-  const canReact = isApproved || isOwn;
+  // A person's own pending commit keeps its star and quote; an organization's does not gain them through its members.
+  const canReact = isApproved || isPersonal;
   const showsReplies = repliesOpen || (withReplies && !hasThread && commit.replies_count > 0);
   const toggleReplies = () => ((expandable && handlers.onToggleReplies) || handlers.onOpen)?.(commit);
   const iconSize = compact ? 16 : 18;
@@ -103,7 +110,7 @@ export function CommitActions({
     const canReport = !isOwn && isApproved && Boolean(handlers.onReport);
     // Only the user's own top-level commits can be pinned, as on the web's More menu.
     const pinLabel = commit.is_pinned ? 'Unpin from profile' : 'Pin to profile';
-    const canPin = isOwn && !commit.parent_id && Boolean(handlers.onPin);
+    const canPin = isPersonal && !commit.parent_id && Boolean(handlers.onPin);
     const togglePin = () => handlers.onPin?.(commit);
     const canCard = isApproved && Boolean(handlers.onCard);
     const card = () => handlers.onCard?.(commit);

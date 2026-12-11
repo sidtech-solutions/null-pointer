@@ -109,6 +109,7 @@ export default function ScheduledScreen() {
                   <Text variant="mono" muted style={styles.tiny}>{StatusLabel[item.status] ?? item.status}</Text>
                 </View>
               </View>
+              {item.author?.handle ? <Text variant="mono" muted style={styles.tiny}>as @{item.author.handle}</Text> : null}
 
               {item.body ? <CommitBody body={item.body} segments={item.body_segments} size={15} numberOfLines={8} /> : <Text variant="small" muted>{item.status === 'scheduled' ? 'No text.' : 'The text went with the commit.'}</Text>}
               {extras !== '' && <Text variant="mono" muted style={styles.tiny}>{extras}</Text>}

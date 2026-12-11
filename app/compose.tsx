@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommitBody } from '@/components/commit-body';
 import { DraftPreview } from '@/components/draft-preview';
 import { DraftTools } from '@/components/draft-tools';
+import { PostAs } from '@/components/post-as';
 import { SchedulePicker } from '@/components/schedule-picker';
 import { SheetKeyboardAvoidingView } from '@/components/sheet-keyboard-avoiding-view';
 import { AttachmentStrip, ComposerToolbar, DraftCounter, DraftInput, emptyPoll, PollEditor, pollFits, StashLabel, toUploads, useAttachments } from '@/components/composer';
@@ -28,7 +29,7 @@ import { sharedText, withShared } from '@/lib/share-target';
 import { dropStash, getStash, putStash } from '@/lib/stash';
 import { toast } from '@/lib/toast';
 import { refreshStreakWidget } from '@/lib/widgets';
-import type { NewPoll } from '@/lib/types';
+import type { NewPoll, User } from '@/lib/types';
 
 export default function ComposeScreen() {
   const theme = useTheme();
@@ -57,6 +58,11 @@ export default function ComposeScreen() {
   // When the commit should go, or null for now. Only a top-level commit waits, as on the web.
   const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
   const [picking, setPicking] = useState(false);
+  // The handle of the organization the commit goes out as, or null for the user. Only members get the choice.
+  const [postAs, setPostAs] = useState<string | null>(null);
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api.me(), enabled: account.status === 'signed-in', staleTime: 60_000 });
+  const organizations = me.data?.organizations ?? [];
+  const organization = organizations.find((candidate) => candidate.handle === postAs) ?? null;
 
   const quoted = useQuery({
     queryKey: ['commit', quote],
@@ -139,7 +145,7 @@ export default function ComposeScreen() {
     mutationFn: async () => {
       const { uploads, descriptions } = await toUploads(attachments.images);
 
-      return api.createCommit(draft.get().trim(), { quotedCommitId: quote ?? null, images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null });
+      return api.createCommit(draft.get().trim(), { quotedCommitId: quote ?? null, images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null });
     },
     onSuccess: async (created) => {
       await dropStash(account.user?.id, stashName);
@@ -169,7 +175,7 @@ export default function ComposeScreen() {
     mutationFn: async () => {
       const { uploads, descriptions } = await toUploads(attachments.images);
 
-      return api.scheduleCommit(draft.get().trim(), scheduledAtOf(scheduledAt ?? new Date()), { images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null });
+      return api.scheduleCommit(draft.get().trim(), scheduledAtOf(scheduledAt ?? new Date()), { images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null });
     },
     onSuccess: async (created) => {
       await dropStash(account.user?.id, stashName);
@@ -185,7 +191,7 @@ export default function ComposeScreen() {
   const keepForLater = async () => {
     const trimmed = draft.get().trim();
 
-    await enqueue({ body: trimmed, quotedCommitId: quote ?? null, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, images: attachments.images });
+    await enqueue({ body: trimmed, quotedCommitId: quote ?? null, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null, images: attachments.images });
     await dropStash(account.user?.id, stashName);
     leave();
     notify('warning');
@@ -203,7 +209,9 @@ export default function ComposeScreen() {
     }
   };
 
-  const accent = account.user ? laneColor(theme, account.user.lane) : theme.primary;
+  // Posting as an organization, the button and the preview take its color and face, as the commit will.
+  const author: User | null | undefined = organization ? { type: 'organization', id: organization.id, handle: organization.handle, name: organization.name, avatar_url: organization.avatar_url, lane: organization.lane ?? null } : account.user;
+  const accent = organization ? (organization.lane ? laneColor(theme, organization.lane) : theme.primary) : account.user ? laneColor(theme, account.user.lane) : theme.primary;
   const handle = quoted.data?.commit.author?.handle;
   const busy = commit.isPending || schedule.isPending;
 
@@ -240,8 +248,10 @@ export default function ComposeScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} style={styles.scroll}>
         {error && <Text variant="small" color={theme.destructive}>{error}</Text>}
 
+        {account.user && organizations.length > 0 && !previewing && <PostAs user={account.user} organizations={organizations} value={organization?.handle ?? null} onChange={setPostAs} disabled={busy} />}
+
         {previewing ? (
-          <DraftPreview body={draft.get()} author={account.user} images={attachments.images} poll={poll} quoted={quoted.data?.commit ?? null} onOpenMention={(username) => router.push({ pathname: '/users/[username]', params: { username } })} />
+          <DraftPreview body={draft.get()} author={author} images={attachments.images} poll={poll} quoted={quoted.data?.commit ?? null} onOpenMention={(username) => router.push({ pathname: '/users/[username]', params: { username } })} />
         ) : (
           <DraftInput
             draft={draft}

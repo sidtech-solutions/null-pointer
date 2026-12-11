@@ -18,6 +18,7 @@ import { useAccount } from '@/lib/account';
 import { api, nextCursor, Unauthenticated } from '@/lib/client';
 import { dayKey, dayLabel } from '@/lib/display';
 import { useNow } from '@/lib/now';
+import { profileHref } from '@/lib/profiles';
 import type { CurrentUser, Notification, User } from '@/lib/types';
 
 const Types: { key: string; label: string; empty: string }[] = [
@@ -220,7 +221,8 @@ function NotificationsPage({ type, empty, active, onShowAll }: { type: string; e
   );
 
   const loadOlder = useCallback((notification: Notification) => loadGroup(notification, true), [loadGroup]);
-  const openActor = useCallback((user: User) => router.push({ pathname: '/users/[username]', params: { username: user.handle } }), [router]);
+  // An actor is a person or an organization: each opens its own page.
+  const openActor = useCallback((user: User) => router.push(profileHref(user)), [router]);
 
   const openNotification = useCallback(
     (notification: Notification) => {
@@ -229,7 +231,7 @@ function NotificationsPage({ type, empty, active, onShowAll }: { type: string; e
       if (commit) {
         router.push({ pathname: '/commits/[id]', params: { id: commit } });
       } else if (notification.actor?.handle) {
-        router.push({ pathname: '/users/[username]', params: { username: notification.actor.handle } });
+        router.push(profileHref(notification.actor));
       }
     },
     [router],

@@ -8,6 +8,7 @@ import { api, ApiError, Unauthenticated } from '@/lib/client';
 import { patchCommit, removeCommit } from '@/lib/commit-cache';
 import { shortHash } from '@/lib/display';
 import { notify, tap } from '@/lib/haptics';
+import { profileHref } from '@/lib/profiles';
 import { reportCommit } from '@/lib/report-store';
 import { toast } from '@/lib/toast';
 import { translationLanguage } from '@/lib/translation';
@@ -181,7 +182,8 @@ export function useCommitHandlers(): CommitHandlers {
       onOpen: (commit) => router.push({ pathname: '/commits/[id]', params: { id: commit.id } }),
       onReply: (commit) => router.push({ pathname: '/commits/[id]', params: { id: commit.id, reply: '1' } }),
       onQuote: (commit) => router.push({ pathname: '/compose', params: { quote: commit.id } }),
-      onOpenAuthor: (user) => router.push({ pathname: '/users/[username]', params: { username: user.handle } }),
+      // An organization posts under its own handle, and opens its own page.
+      onOpenAuthor: (user) => router.push(profileHref(user)),
       onReport: (commit) => reportCommit(commit),
       onTranslate: (commit) => translate.mutate(commit),
       onShowOriginal: (commit) => patchCommit(queryClient, commit.id, (c) => ({ ...c, translated: false })),

@@ -22,6 +22,7 @@ import { compact } from '@/lib/display';
 import { showOptions } from '@/lib/options';
 import { api, ApiError, nextCursor } from '@/lib/client';
 import { useNow } from '@/lib/now';
+import { retryUnlessMissing } from '@/lib/query-client';
 import { feedRows } from '@/lib/timeline';
 import type { Profile } from '@/lib/types';
 import { useCommitHandlers } from '@/lib/use-commit-handlers';
@@ -36,7 +37,7 @@ const Tabs: { key: Tab; label: string }[] = [
 
 const Months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpenScheduled, footer, bottomInset = 0 }: { username: string; onOpenConnections: (type: 'followers' | 'following') => void; onOpenStarred?: () => void; onOpenScheduled?: () => void; footer?: ReactNode; /** Outside the tabs, the home indicator's height, so the last row clears it. */ bottomInset?: number }) {
+export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpenScheduled, footer, bottomInset = 0, quietErrors = false }: { username: string; onOpenConnections: (type: 'followers' | 'following') => void; onOpenStarred?: () => void; onOpenScheduled?: () => void; footer?: ReactNode; /** Outside the tabs, the home indicator's height, so the last row clears it. */ bottomInset?: number; /** Holds back the "no such user" errors while the screen checks whether the handle is an organization's. */ quietErrors?: boolean }) {
   const theme = useTheme();
   const router = useRouter();
   const account = useAccount();
@@ -90,7 +91,7 @@ export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpen
   const [tab, setTab] = useState<Tab>('commits');
   const [refreshing, setRefreshing] = useState(false);
 
-  const profile = useQuery({ queryKey: ['profile', username], queryFn: () => api.profile(username) });
+  const profile = useQuery({ queryKey: ['profile', username], queryFn: () => api.profile(username), retry: retryUnlessMissing });
 
   const commits = useInfiniteQuery({
     queryKey: ['user-commits', username, tab],
@@ -117,7 +118,10 @@ export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpen
 
   const header = (
     <View style={{ backgroundColor: theme.surface }}>
-      {profile.isError && !user && <EmptyState fatal={profile.error.message} action="Try again" onAction={() => profile.refetch()} />}
+      {profile.isError && !user && !quietErrors && (
+        // A handle nobody has is not worth trying again; anything else may be the network.
+        profile.error instanceof ApiError && profile.error.status === 404 ? <EmptyState fatal={`fatal: @${username} not found`}>There is no profile to show for that handle.</EmptyState> : <EmptyState fatal={profile.error.message} action="Try again" onAction={() => profile.refetch()} />
+      )}
 
       {user && (
         <View style={styles.header}>
@@ -273,7 +277,7 @@ export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpen
             ))}
           </View>
         ) : commits.isError ? (
-          <EmptyState fatal={commits.error.message} action="Try again" onAction={() => commits.refetch()} />
+          quietErrors || (profile.isError && !user) ? null : <EmptyState fatal={commits.error.message} action="Try again" onAction={() => commits.refetch()} />
         ) : tab === 'replies' ? (
           <EmptyState fatal="fatal: no replies yet">{isMe ? 'Your replies show up here. Join a conversation from your log.' : `${handle} hasn't replied to anything yet.`}</EmptyState>
         ) : (

@@ -5,9 +5,10 @@ import { FollowButton } from '@/components/follow-button';
 import { Text } from '@/components/text';
 import { WhoToFollow } from '@/components/who-to-follow';
 import { Radius, Space, useTheme } from '@/constants/theme';
-import type { Commit } from '@/lib/types';
+import { isOrganization } from '@/lib/profiles';
+import type { Commit, User } from '@/lib/types';
 
-export function FollowingEmpty({ suggestions, onTrending, onOpenAuthor }: { suggestions: Commit[]; onTrending: () => void; onOpenAuthor: (username: string) => void }) {
+export function FollowingEmpty({ suggestions, onTrending, onOpenAuthor }: { suggestions: Commit[]; onTrending: () => void; onOpenAuthor: (author: User) => void }) {
   const theme = useTheme();
 
   return (
@@ -27,7 +28,7 @@ export function FollowingEmpty({ suggestions, onTrending, onOpenAuthor }: { sugg
           <View style={[styles.list, { borderColor: theme.hairline }]}>
             {suggestions.map((commit, index) => (
               <View key={commit.id} style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hairline }]}>
-                <Pressable onPress={() => onOpenAuthor(commit.author.handle)} accessibilityLabel={`${commit.author.name || commit.author.handle}'s profile`}>
+                <Pressable onPress={() => onOpenAuthor(commit.author)} accessibilityLabel={`${commit.author.name || commit.author.handle}'s profile`}>
                   <Avatar user={commit.author} size={36} />
                 </Pressable>
                 <View style={styles.column}>
@@ -37,7 +38,8 @@ export function FollowingEmpty({ suggestions, onTrending, onOpenAuthor }: { sugg
                   </View>
                   <Text variant="small" muted numberOfLines={1}>{commit.body}</Text>
                 </View>
-                <FollowButton username={commit.author.handle} isFollowing={false} />
+                {/* The follow here is a person's; an organization is followed from its page. */}
+                {!isOrganization(commit.author) && <FollowButton username={commit.author.handle} isFollowing={false} />}
               </View>
             ))}
           </View>

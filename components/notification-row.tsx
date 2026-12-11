@@ -7,6 +7,7 @@ import { FollowButton } from '@/components/follow-button';
 import { RelativeTime } from '@/components/relative-time';
 import { Text } from '@/components/text';
 import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
+import { isOrganization } from '@/lib/profiles';
 import type { Notification, User } from '@/lib/types';
 
 export function isModeration(notification: Notification): boolean {
@@ -135,7 +136,7 @@ export const NotificationRow = memo(function NotificationRow({
           )}
           <View style={styles.spacer} />
           <RelativeTime iso={notification.created_at} />
-          {isFollow(notification) && typeof notification.actor?.is_followed === 'boolean' && <FollowButton username={notification.actor.handle} isFollowing={notification.actor.is_followed} />}
+          {isFollow(notification) && !isOrganization(notification.actor) && typeof notification.actor?.is_followed === 'boolean' && <FollowButton username={notification.actor.handle} isFollowing={notification.actor.is_followed} />}
         </View>
 
         {moderation ? (
@@ -195,7 +196,7 @@ export const NotificationRow = memo(function NotificationRow({
                     <View style={styles.spacer} />
                     <Icon type={item.type} color={isModeration(item) ? theme.inkMuted : laneColor(theme, item.actor?.lane)} filled={item.type === 'starred'} />
                     <RelativeTime iso={item.created_at} />
-                    {isFollow(item) && typeof item.actor?.is_followed === 'boolean' && <FollowButton username={item.actor.handle} isFollowing={item.actor.is_followed} />}
+                    {isFollow(item) && !isOrganization(item.actor) && typeof item.actor?.is_followed === 'boolean' && <FollowButton username={item.actor.handle} isFollowing={item.actor.is_followed} />}
                   </View>
                   {item.commit?.body && item.type !== 'starred' && !isFollow(item) ? <Text numberOfLines={6}>{item.commit.body}</Text> : null}
                 </View>

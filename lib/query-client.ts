@@ -3,6 +3,7 @@ import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query'
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { ApiError } from './client';
 import { storage } from './storage';
 
 export const SevenDays = 7 * 24 * 60 * 60 * 1000;
@@ -30,6 +31,11 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/** One retry, as everywhere, except for a 404: what is not there will not be there a second later. */
+export function retryUnlessMissing(failureCount: number, error: Error): boolean {
+  return failureCount < 1 && !(error instanceof ApiError && error.status === 404);
+}
 
 // Persist first pages only (no cursor pages, no polls) to keep the write small.
 function trim(client: PersistedClient): PersistedClient {

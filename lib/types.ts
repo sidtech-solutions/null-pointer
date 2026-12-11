@@ -3,7 +3,12 @@ export type Lane = number | string | null;
 /** The stream a user is on right now, as the server found it on their profile; gone once it ends. */
 export type LiveStream = { platform: 'youtube' | 'twitch' | string; url: string; thumbnail_url: string; ends_at: string };
 
+/** Who a profile belongs to: a person, or a GitHub organization its members post as. */
+export type ProfileType = 'user' | 'organization';
+
 export type User = {
+  /** Set where the server answers a profile rather than a plain user: a commit's author, a notification's actor. An organization there has no `live`, counts or `created_at`. */
+  type?: ProfileType;
   id: string | number;
   handle: string;
   name: string | null;
@@ -25,8 +30,26 @@ export type User = {
 /** Someone the server suggests following: a user with why, and whether they already follow the reader. */
 export type SuggestedUser = User & { is_followed?: boolean; follows_you?: boolean; followed_by_following_count?: number };
 
-/** An organization on GitHub that commits mention, as `organizations/{handle}` describes it. */
-export type Organization = { handle: string; name: string | null; avatar_url: string | null; bio: string | null; location: string | null; website: string | null; github_url: string; html_url: string };
+/**
+ * An organization on GitHub, as `organizations/{handle}` describes it: commits mention it, people follow it and its
+ * members post as it. `lane` is the color its admins chose, null for the default. Its own page also says how many
+ * follow it, who its admins are, whether the reader follows it and may claim it.
+ */
+export type Organization = {
+  id?: string;
+  handle: string;
+  name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  location: string | null;
+  website: string | null;
+  github_url: string;
+  html_url: string;
+  lane?: Lane;
+  is_followed?: boolean;
+  followers_count?: number;
+  admins?: User[];
+};
 
 /** A key approved to sign as the user, as the web's Devices page lists them. */
 export type Device = { id: string; name: string; fingerprint: string; approved_at: string; last_used_at: string | null };
@@ -64,7 +87,8 @@ export type CommitPreview = { body: string; body_segments?: BodySegment[] | null
 
 export type BodySegment = { type: 'text'; text: string } | { type: 'code'; code: string } | { type: 'block'; language?: string | null; /** The code highlighted by the server, as tempest/highlight HTML. */ html?: string; code?: string };
 
-export type Mention = { handle: string; offset?: number; length?: number; kind?: 'user' | 'organization' };
+/** `id` is the profile the mention captured, which outlives a rename; null when the handle was nobody's. */
+export type Mention = { handle: string; offset?: number; length?: number; kind?: 'user' | 'organization'; id?: string | null };
 
 export type PollOption = { id: string; label: string; votes_count?: number | null; voted?: boolean; percentage?: number | null };
 

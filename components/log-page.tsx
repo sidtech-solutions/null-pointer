@@ -19,6 +19,7 @@ import { api, nextCursor, Unauthenticated } from '@/lib/client';
 import { refetchFromTop } from '@/lib/query-client';
 import { firstSeenId, rememberVisit, seenAt } from '@/lib/last-visit';
 import { useNow } from '@/lib/now';
+import { profileHref } from '@/lib/profiles';
 import { feedRows } from '@/lib/timeline';
 import type { Commit, Page } from '@/lib/types';
 import { useCommitHandlers } from '@/lib/use-commit-handlers';
@@ -209,7 +210,7 @@ export function LogPage({ log, active, onTrending, ref }: { log: LogName; active
           ) : query.isError ? (
             <EmptyState fatal={query.error.message} action="Try again" onAction={() => query.refetch()} />
           ) : log === 'following' ? (
-            <FollowingEmpty suggestions={query.data?.pages[0]?.suggestions ?? []} onTrending={onTrending} onOpenAuthor={(username) => router.push({ pathname: '/users/[username]', params: { username } })} />
+            <FollowingEmpty suggestions={query.data?.pages[0]?.suggestions ?? []} onTrending={onTrending} onOpenAuthor={(author) => router.push(profileHref(author))} />
           ) : (
             <EmptyState fatal="fatal: no commits yet">Nobody has committed anything. Be the first. It’s just plain text; you’ll be fine.</EmptyState>
           )

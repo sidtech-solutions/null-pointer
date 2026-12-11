@@ -96,6 +96,7 @@ export default function DevicesScreen() {
                 </View>
                 <View style={styles.names}>
                   <Text variant="name" numberOfLines={2}>{device.name}</Text>
+                  {device.app_name ? <Text variant="small" muted numberOfLines={1}>{device.app_name}</Text> : null}
                   <Text variant="mono" muted numberOfLines={1} style={styles.tiny}>{device.fingerprint}</Text>
                   <View style={styles.nameRow}>
                     {mine && (

@@ -58,7 +58,7 @@ export type MemberOrganization = Organization & { id: string; role: 'admin' | 'm
 export type OrganizationPage = Organization & { is_following: boolean; can_claim: boolean; settings_url: string | null };
 
 /** A key approved to sign as the user, as the web's Devices page lists them. */
-export type Device = { id: string; name: string; fingerprint: string; approved_at: string; last_used_at: string | null };
+export type Device = { id: string; name: string; /** The app that asked for the key, when it said its name. */ app_name?: string | null; fingerprint: string; approved_at: string; last_used_at: string | null };
 
 export type TranslationLanguage = { code: string; name: string; native_name: string };
 

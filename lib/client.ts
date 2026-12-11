@@ -433,9 +433,12 @@ export const api = {
     await send('DELETE', 'me');
   },
 
-  /** Registers this phone's key with the code dev-null.sh sent back. Answers as `me` does. */
-  async redeemSignIn(code: string, verifier: string): Promise<CurrentUser> {
-    return currentUser(await send('POST', 'devices', {}, { code, code_verifier: verifier }));
+  /**
+   * Registers this phone's key with the code dev-null.sh sent back. Answers as `me` does. `acceptedTerms` says the
+   * person ticked the box for the terms and privacy policy before signing in, which the server records with the device.
+   */
+  async redeemSignIn(code: string, verifier: string, acceptedTerms = false): Promise<CurrentUser> {
+    return currentUser(await send('POST', 'devices', {}, acceptedTerms ? { code, code_verifier: verifier, terms_accepted: true } : { code, code_verifier: verifier }));
   },
 
   /** Records that the person accepted the terms and privacy policy the app showed them, by the version `me` named. */

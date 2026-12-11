@@ -2,7 +2,7 @@ import { utf8 } from './bytes';
 import { currentKey } from './device-key';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
-import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Guild, GuildBoard, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, JoinedGuild, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
+import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Guild, GuildBoard, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, JoinedGuild, LinkPreview, Message, MessageReaction, ModerationHistory, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
 
 export const ProductionUrl = 'https://dev-null.sh';
 
@@ -728,6 +728,16 @@ export const api = {
   /** language: a code from settings, or null to follow the phone's language. */
   async setTranslationLanguage(language: string | null): Promise<void> {
     await send('PUT', 'me/translation-language', {}, { translation_language: language });
+  },
+
+  /** The user's own timeouts and bans. Never cached by the server, and never anyone else's. */
+  async moderationHistory(): Promise<ModerationHistory> {
+    const json = await send('GET', 'me/moderation-history');
+    const data = json.data ?? json;
+    const timeouts = Array.isArray(data.timeouts) ? data.timeouts : [];
+    const bans = Array.isArray(data.bans) ? data.bans : [];
+
+    return { timeouts_count: Number(data.timeouts_count ?? timeouts.length), bans_count: Number(data.bans_count ?? bans.length), timeouts, bans };
   },
 
   /** The keys approved to sign as the user, newest approval first. */

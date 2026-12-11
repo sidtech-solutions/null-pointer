@@ -328,9 +328,13 @@ export default function SettingsScreen() {
         </Section>
 
         <Section>
-          <SettingsHeading title="Safety" description="The people you mute and block." />
+          <SettingsHeading title="Safety" description="The people you mute and block, and what moderators have done about your account." />
           <Pressable onPress={() => router.push('/settings/safety')} style={[styles.link, { borderColor: theme.hairline, backgroundColor: theme.surface }]} accessibilityRole="button">
             <Text variant="nav">Muted and blocked</Text>
+            <ChevronRight size={18} color={theme.inkMuted} strokeWidth={2} />
+          </Pressable>
+          <Pressable onPress={() => router.push('/settings/moderation')} style={[styles.link, { borderColor: theme.hairline, backgroundColor: theme.surface }]} accessibilityRole="button">
+            <Text variant="nav">Moderation history</Text>
             <ChevronRight size={18} color={theme.inkMuted} strokeWidth={2} />
           </Pressable>
         </Section>

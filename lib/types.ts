@@ -60,6 +60,14 @@ export type OrganizationPage = Organization & { is_following: boolean; can_claim
 /** A key approved to sign as the user, as the web's Devices page lists them. */
 export type Device = { id: string; name: string; /** The app that asked for the key, when it said its name. */ app_name?: string | null; fingerprint: string; approved_at: string; last_used_at: string | null };
 
+/** The user's own timeouts and bans, newest first, as their profile on the web shows them. Reasons and durations come as words. */
+export type ModerationHistory = {
+  timeouts_count: number;
+  bans_count: number;
+  timeouts: { id: string; reason: string; duration: string; started_at: string; ends_at: string }[];
+  bans: { id: string; reason: string; banned_at: string }[];
+};
+
 export type TranslationLanguage = { code: string; name: string; native_name: string };
 
 /** What the web's settings show only the user: time zone, translation, and whether they are an admin. */

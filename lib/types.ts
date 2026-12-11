@@ -51,6 +51,9 @@ export type Organization = {
   admins?: User[];
 };
 
+/** An organization as its own page gets it: with whether the reader follows it, may claim it, and where its members manage it on the web. */
+export type OrganizationPage = Organization & { is_following: boolean; can_claim: boolean; settings_url: string | null };
+
 /** A key approved to sign as the user, as the web's Devices page lists them. */
 export type Device = { id: string; name: string; fingerprint: string; approved_at: string; last_used_at: string | null };
 

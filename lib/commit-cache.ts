@@ -2,7 +2,7 @@ import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 import type { Commit, CommitThread, Page, Profile } from './types';
 
-const pagedQueries = { predicate: (query: { queryKey: readonly unknown[] }) => ['log', 'replies', 'user-commits', 'organization-mentions'].includes(String(query.queryKey[0])) };
+const pagedQueries = { predicate: (query: { queryKey: readonly unknown[] }) => ['log', 'replies', 'user-commits', 'organization-mentions', 'organization-commits'].includes(String(query.queryKey[0])) };
 const listQueries = { predicate: (query: { queryKey: readonly unknown[] }) => ['commit-search', 'related'].includes(String(query.queryKey[0])) };
 
 // Patches every cached copy of a commit: logs, reply previews, commit pages, threads, search answers, related lists.

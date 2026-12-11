@@ -2,7 +2,7 @@ import { utf8 } from './bytes';
 import { currentKey } from './device-key';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
-import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
+import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
 
 export const ProductionUrl = 'https://dev-null.sh';
 
@@ -612,8 +612,33 @@ export const api = {
     await send('DELETE', `me/devices/${encode(id)}`);
   },
 
-  async organization(handle: string): Promise<Organization> {
-    return (await send('GET', `organizations/${encode(handle)}`)).data;
+  /** An organization's page. Before it has an admin, anyone signed in may try to claim it; its members get a link to its settings on the web. */
+  async organization(handle: string): Promise<OrganizationPage> {
+    const json = await send('GET', `organizations/${encode(handle)}`);
+
+    return { ...json.data, is_following: json.is_following === true, can_claim: json.can_claim === true, settings_url: typeof json.settings_url === 'string' ? json.settings_url : null };
+  },
+
+  /** What the organization's members posted as it, newest first. */
+  organizationCommits(handle: string, cursor?: string | null): Promise<Page<Commit>> {
+    return send('GET', `organizations/${encode(handle)}/commits`, { cursor });
+  },
+
+  /** Following an organization brings its commits to the Following log. */
+  async followOrganization(handle: string): Promise<void> {
+    await send('POST', `organizations/${encode(handle)}/follow`);
+  },
+
+  async unfollowOrganization(handle: string): Promise<void> {
+    await send('DELETE', `organizations/${encode(handle)}/follow`);
+  },
+
+  /**
+   * Makes the user the organization's first admin. 403 with the reason when someone already claimed it, or GitHub
+   * does not list the user as a public member; 409 when someone else got there in between.
+   */
+  async claimOrganization(handle: string): Promise<void> {
+    await send('POST', `organizations/${encode(handle)}/claim`);
   },
 
   organizationMentions(handle: string, cursor?: string | null): Promise<Page<Commit>> {

@@ -15,7 +15,7 @@ import { Text } from '@/components/text';
 import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
 import { useAccount } from '@/lib/account';
 import { api } from '@/lib/client';
-import type { Commit, SuggestedUser, User } from '@/lib/types';
+import type { Commit, Organization, SuggestedUser, User } from '@/lib/types';
 import { useCommitHandlers } from '@/lib/use-commit-handlers';
 
 const FewCommits = 5;
@@ -24,14 +24,15 @@ const AllCommits = 100;
 type Row =
   | { type: 'heading'; key: string; label: string }
   | { type: 'user'; key: string; user: SuggestedUser }
+  | { type: 'organization'; key: string; organization: Organization }
   | { type: 'commit'; key: string; commit: Commit }
   | { type: 'more'; key: string }
   | { type: 'note'; key: string; text: string };
 
 /**
- * Find a developer by name or handle, or commits by meaning, as the web's
- * dialog does: people first, then the most relevant commits, with a way to see
- * them all. Signed, so mutes and blocks apply.
+ * Find a developer or an organization by name or handle, or commits by meaning,
+ * as the web's dialog does: people first, then organizations, then the most
+ * relevant commits, with a way to see them all. Signed, so mutes and blocks apply.
  */
 export default function SearchScreen() {
   const theme = useTheme();
@@ -52,8 +53,8 @@ export default function SearchScreen() {
   }, [text]);
 
   const people = useQuery({
-    queryKey: ['user-search', term],
-    queryFn: () => api.searchUsers(term),
+    queryKey: ['profile-search', term],
+    queryFn: () => api.searchProfiles(term),
     enabled: term !== '',
     staleTime: 60_000,
   });
@@ -71,9 +72,14 @@ export default function SearchScreen() {
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
 
-    if (people.data && people.data.length > 0) {
+    if (people.data && people.data.users.length > 0) {
       out.push({ type: 'heading', key: 'h-people', label: 'Developers' });
-      people.data.forEach((user) => out.push({ type: 'user', key: `u-${user.id ?? user.handle}`, user }));
+      people.data.users.forEach((user) => out.push({ type: 'user', key: `u-${user.id ?? user.handle}`, user }));
+    }
+
+    if (people.data && people.data.organizations.length > 0) {
+      out.push({ type: 'heading', key: 'h-organizations', label: 'Organizations' });
+      people.data.organizations.forEach((organization) => out.push({ type: 'organization', key: `o-${organization.handle}`, organization }));
     }
 
     if (longEnough) {
@@ -117,7 +123,7 @@ export default function SearchScreen() {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="a developer, or what a commit is about"
+            placeholder="a developer, an organization, or a topic"
             placeholderTextColor={theme.inkMuted}
             autoFocus
             autoCapitalize="none"
@@ -125,7 +131,7 @@ export default function SearchScreen() {
             returnKeyType="search"
             maxLength={100}
             style={[styles.input, { color: theme.ink }]}
-            accessibilityLabel="Search developers and commits"
+            accessibilityLabel="Search developers, organizations and commits"
           />
           {text !== '' && (
             <Pressable onPress={() => setText('')} hitSlop={14} accessibilityRole="button" accessibilityLabel="Clear search">
@@ -161,6 +167,17 @@ export default function SearchScreen() {
                   {String(item.user.id) !== String(account.user?.id) && <FollowButton username={item.user.handle} isFollowing={item.user.is_followed === true} />}
                 </Pressable>
               );
+            case 'organization':
+              return (
+                <Pressable onPress={() => router.push({ pathname: '/orgs/[handle]', params: { handle: item.organization.handle } })} style={({ pressed }) => [styles.row, { borderBottomColor: theme.hairline }, pressed && { backgroundColor: theme.wash }]} accessibilityRole="button" accessibilityLabel={`@${item.organization.handle}, organization`}>
+                  <Avatar user={item.organization} size={40} lane={item.organization.lane ? laneColor(theme, item.organization.lane) : theme.primary} />
+                  <View style={styles.column}>
+                    <Text variant="name" numberOfLines={1}>{item.organization.name || item.organization.handle}</Text>
+                    <Text variant="mono" muted numberOfLines={1}>@{item.organization.handle}{item.organization.is_followed ? ' · following' : ''}</Text>
+                    {item.organization.bio ? <Text variant="small" numberOfLines={2}>{item.organization.bio}</Text> : null}
+                  </View>
+                </Pressable>
+              );
             case 'commit':
               return <CommitRow commit={item.commit} continuesNext={false} viewerId={account.user?.id} handlers={handlers} />;
             case 'more':
@@ -179,7 +196,7 @@ export default function SearchScreen() {
         ListEmptyComponent={
           term === '' ? (
             <View style={styles.hint}>
-              <Text variant="small" muted style={styles.hintText}>A name or handle finds developers. A few words find commits about that, by meaning.</Text>
+              <Text variant="small" muted style={styles.hintText}>A name or handle finds developers and organizations. A few words find commits about that, by meaning.</Text>
             </View>
           ) : searching ? (
             <View style={styles.hint}>

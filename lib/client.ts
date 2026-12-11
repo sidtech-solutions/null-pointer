@@ -2,7 +2,7 @@ import { utf8 } from './bytes';
 import { currentKey } from './device-key';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
-import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
+import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
 
 export const ProductionUrl = 'https://dev-null.sh';
 
@@ -303,7 +303,7 @@ export const api = {
     return Array.isArray(json.reactions) ? json.reactions : [];
   },
 
-  /** People by name or handle, as the web's search finds them, with whether each follows the user and is followed. Mutes and blocks apply. */
+  /** People by name or handle, with whether each follows the user and is followed. Mutes and blocks apply. Deprecated upstream for `searchProfiles`, which finds organizations too. */
   async searchUsers(term: string): Promise<SuggestedUser[]> {
     const query = term.trim().slice(0, 100);
 
@@ -314,6 +314,32 @@ export const api = {
     const json = await send('GET', 'search/users', { q: query });
 
     return Array.isArray(json.data) ? json.data.filter((user: SuggestedUser) => user && typeof user.handle === 'string') : [];
+  },
+
+  /**
+   * People and organizations by name or handle, as the web's search finds them. People come as `searchUsers` answers
+   * them; organizations are those that already have a page, with whether the user follows each. A server from before
+   * the profile search answers 404, and the people-only search stands in.
+   */
+  async searchProfiles(term: string): Promise<{ users: SuggestedUser[]; organizations: Organization[] }> {
+    const query = term.trim().slice(0, 100);
+
+    if (query === '') {
+      return { users: [], organizations: [] };
+    }
+
+    try {
+      const json = await send('GET', 'search/profiles', { q: query });
+      const named = <T extends { handle?: unknown }>(list: unknown): T[] => (Array.isArray(list) ? list.filter((item: T) => item && typeof item.handle === 'string') : []);
+
+      return { users: named<SuggestedUser>(json.users), organizations: named<Organization>(json.organizations) };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return { users: await api.searchUsers(query), organizations: [] };
+      }
+
+      throw error;
+    }
   },
 
   /** Commits by meaning: three characters at least, up to 100 answers, 15 searches a minute. Full commits, as the log sends them. */

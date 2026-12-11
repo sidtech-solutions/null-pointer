@@ -340,6 +340,14 @@ export default function SettingsScreen() {
         </Section>
 
         <Section>
+          <SettingsHeading title="Feedback" description="Found a bug on /dev/null, or miss something? It opens as a public issue on its GitHub." />
+          <Pressable onPress={() => router.push('/settings/feedback')} style={[styles.link, { borderColor: theme.hairline, backgroundColor: theme.surface }]} accessibilityRole="button">
+            <Text variant="nav">Report a bug or request a feature</Text>
+            <ChevronRight size={18} color={theme.inkMuted} strokeWidth={2} />
+          </Pressable>
+        </Section>
+
+        <Section>
           <SettingsHeading title="This device" description="This phone has its own SSH key. dev-null.sh approved it for your account when you signed in." />
           <View style={[styles.fields, { borderColor: theme.hairline, backgroundColor: theme.surface }]}>
             <Field label="name" value={deviceName} />

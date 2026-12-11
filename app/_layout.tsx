@@ -145,6 +145,7 @@ function RootLayoutNav() {
           <Stack.Screen name="settings/devices" />
           <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/moderation" />
+          <Stack.Screen name="settings/feedback" />
           <Stack.Screen name="scheduled" />
           <Stack.Screen name="starred" />
           <Stack.Screen name="stargazers/[id]" />

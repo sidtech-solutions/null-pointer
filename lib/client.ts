@@ -1,5 +1,6 @@
 import { utf8 } from './bytes';
 import { currentKey } from './device-key';
+import type { IssueCommand, IssueEnvironment } from './issues';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
 import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Guild, GuildBoard, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, JoinedGuild, LinkPreview, Message, MessageReaction, ModerationHistory, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
@@ -738,6 +739,17 @@ export const api = {
     const bans = Array.isArray(data.bans) ? data.bans : [];
 
     return { timeouts_count: Number(data.timeouts_count ?? timeouts.length), bans_count: Number(data.bans_count ?? bans.length), timeouts, bans };
+  },
+
+  /**
+   * Opens a feature request or a bug report on /dev/null's GitHub, crediting the user, as the web's /feature and
+   * /bug commands do. The first line, or a `# heading`, is the title. Ten a day; when GitHub fails the draft is
+   * the caller's to keep. Answers with the issue's number and address.
+   */
+  async createIssue(command: IssueCommand, body: string, environment: IssueEnvironment = {}): Promise<{ number: number; url: string }> {
+    const json = await send('POST', 'issues', {}, Object.keys(environment).length > 0 ? { command, body, environment } : { command, body });
+
+    return { number: Number(json.number ?? 0), url: typeof json.url === 'string' ? json.url : '' };
   },
 
   /** The keys approved to sign as the user, newest approval first. */

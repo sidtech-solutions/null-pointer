@@ -5,8 +5,13 @@ export const MinLength = 3;
 /** The composer shows a countdown once this many characters remain. */
 export const CountFrom = 200;
 
+/**
+ * A commit's short hash when the server did not send one: the last seven characters of its id, as the server cuts
+ * `short_hash`. The id is a UUIDv7, which starts with its timestamp, so its first characters would be the same for
+ * every commit made in the same hours.
+ */
 export function shortHash(id: string): string {
-  return id.replace(/-/g, '').slice(0, 7);
+  return id.replace(/-/g, '').slice(-7);
 }
 
 export function length(body: string): number {

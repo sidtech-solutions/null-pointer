@@ -147,6 +147,7 @@ function RootLayoutNav() {
           <Stack.Screen name="scheduled" />
           <Stack.Screen name="starred" />
           <Stack.Screen name="stargazers/[id]" />
+          <Stack.Screen name="headlines/[id]" />
           <Stack.Screen name="search" />
           <Stack.Screen name="card/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="outbox" />

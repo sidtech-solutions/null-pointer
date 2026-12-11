@@ -76,6 +76,12 @@ export type ScheduledStatus = 'scheduled' | 'pending' | 'approved' | 'rejected' 
 /** A commit waiting in the user's queue, or one already submitted and what became of it. */
 export type ScheduledCommit = { id: string; /** The organization it goes out as, or null when it goes out as the user. */ author?: User | null; body: string | null; body_segments?: BodySegment[] | null; preview_segments?: BodySegment[] | null; poll_options: string[] | null; image_count: number; scheduled_at: string; submitted_at: string | null; status: ScheduledStatus };
 
+/** A hot topic: what many people are committing about, with a short recap while it is fresh and safe to show. */
+export type Headline = { id: string; name: string; summary: string | null };
+
+/** A hot topic's page: its headline, its recap, and the week's commits about it, newest first. */
+export type HeadlinePage = { name: string; summary: string | null; commits: Commit[] };
+
 export type ReplyPreview = {
   data: Commit[];
   next_cursor?: string | null;

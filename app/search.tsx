@@ -10,6 +10,7 @@ import { CommitRow } from '@/components/commit-row';
 import { EmptyState } from '@/components/empty-state';
 import { FollowButton } from '@/components/follow-button';
 import { Header } from '@/components/header';
+import { HotTopics } from '@/components/hot-topics';
 import { LiveBadge } from '@/components/live-badge';
 import { Text } from '@/components/text';
 import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
@@ -195,8 +196,11 @@ export default function SearchScreen() {
         }}
         ListEmptyComponent={
           term === '' ? (
-            <View style={styles.hint}>
-              <Text variant="small" muted style={styles.hintText}>A name or handle finds developers and organizations. A few words find commits about that, by meaning.</Text>
+            <View>
+              <View style={styles.hint}>
+                <Text variant="small" muted style={styles.hintText}>A name or handle finds developers and organizations. A few words find commits about that, by meaning.</Text>
+              </View>
+              <HotTopics />
             </View>
           ) : searching ? (
             <View style={styles.hint}>

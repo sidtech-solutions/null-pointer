@@ -2,7 +2,7 @@ import { utf8 } from './bytes';
 import { currentKey } from './device-key';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
-import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
+import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
 
 export const ProductionUrl = 'https://dev-null.sh';
 
@@ -340,6 +340,19 @@ export const api = {
 
       throw error;
     }
+  },
+
+  /** The hot topics of the moment, a handful at most, as the web's aside lists them. */
+  async headlines(): Promise<Headline[]> {
+    const json = await send('GET', 'headlines');
+
+    return Array.isArray(json.data) ? json.data.filter((headline: Headline) => headline && typeof headline.id === 'string' && typeof headline.name === 'string') : [];
+  },
+
+  async headline(id: string): Promise<HeadlinePage> {
+    const json = await send('GET', `headlines/${encode(id)}`);
+
+    return { name: typeof json.name === 'string' ? json.name : '', summary: typeof json.summary === 'string' ? json.summary : null, commits: Array.isArray(json.data) ? json.data : [] };
   },
 
   /** Commits by meaning: three characters at least, up to 100 answers, 15 searches a minute. Full commits, as the log sends them. */

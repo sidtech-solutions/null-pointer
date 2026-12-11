@@ -188,6 +188,7 @@ export function useCommitHandlers(): CommitHandlers {
       // An organization posts under its own handle, and opens its own page.
       onOpenAuthor: (user) => router.push(profileHref(user)),
       onReport: (commit) => reportCommit(commit),
+      onStargazers: (commit) => router.push({ pathname: '/stargazers/[id]', params: { id: commit.id } }),
       onTranslate: (commit) => translate.mutate(commit),
       onShowOriginal: (commit) => patchCommit(queryClient, commit.id, (c) => ({ ...c, translated: false })),
       onOpenOrg: (handle) => router.push({ pathname: '/orgs/[handle]', params: { handle } }),

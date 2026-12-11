@@ -564,6 +564,11 @@ export const api = {
     return send('GET', `notifications/${encode(id)}/group`, { type: type === 'all' ? null : type, cursor });
   },
 
+  /** Who starred one of the user's own commits, newest first, 20 a page. Anyone else's commit answers 404: only the count is public. */
+  stargazers(id: string, cursor?: string | null): Promise<Page<User>> {
+    return send('GET', `commits/${encode(id)}/stars`, { cursor });
+  },
+
   async star(id: string): Promise<Commit> {
     return (await send('POST', `commits/${encode(id)}/star`)).data;
   },

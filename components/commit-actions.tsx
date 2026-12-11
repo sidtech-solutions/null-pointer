@@ -30,6 +30,8 @@ export type CommitHandlers = {
   /** An @mention of a GitHub organization opens its page, not a profile. */
   onOpenOrg?: (handle: string) => void;
   onPastel?: (commit: Commit) => void;
+  /** Lists who starred one of the user's own commits. */
+  onStargazers?: (commit: Commit) => void;
   onVote?: (commit: Commit, optionId: string) => void;
   /** Pastéis left today, or null when the mode is off. */
   pasteisLeft?: number | null;
@@ -117,12 +119,16 @@ export function CommitActions({
     // Translating needs a body; a commit already showing its translation offers the original instead.
     const canTranslate = isApproved && commit.body.trim() !== '' && Boolean(handlers.onTranslate) && !(commit.translated && commit.translation?.translated);
     const translate = () => handlers.onTranslate?.(commit);
+    // Only the author is told who starred a commit, as on the web.
+    const canSeeStargazers = isPersonal && commit.stars_count > 0 && Boolean(handlers.onStargazers);
+    const stargazers = () => handlers.onStargazers?.(commit);
 
     // The system sheet on iOS, the app's own on Android; one list of choices feeds both.
     showOptions(commit.short_hash || '', [
       { label: 'Share link', run: share },
       ...(canCard ? [{ label: 'Share as image', run: card }] : []),
       ...(canTranslate ? [{ label: 'Translate', run: translate }] : []),
+      ...(canSeeStargazers ? [{ label: 'Who starred this', run: stargazers }] : []),
       ...(canPin ? [{ label: pinLabel, run: togglePin }] : []),
       ...(canReport ? [{ label: 'Report commit', run: report }] : []),
       ...(isOwn ? [{ label: 'Delete', run: remove, destructive: true }] : []),

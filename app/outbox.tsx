@@ -66,7 +66,7 @@ export default function OutboxScreen() {
           items.map((item) => (
             <View key={item.id} style={[styles.item, { backgroundColor: theme.surface, borderColor: item.error ? theme.destructive : theme.hairline }]}>
               <Text variant="mono" muted style={styles.tiny}>
-                {item.parentId ? 'reply' : item.quotedCommitId ? 'quote' : 'commit'}{item.author ? ` as @${item.author}` : ''} · written {relativeTime(item.createdAt, now) === 'now' ? 'just now' : `${relativeTime(item.createdAt, now)} ago`}
+                {item.parentId ? 'reply' : item.quotedCommitId ? 'quote' : 'commit'}{item.author ? ` as @${item.author}` : ''}{item.guildHandle ? ` to #${item.guildHandle}` : ''} · written {relativeTime(item.createdAt, now) === 'now' ? 'just now' : `${relativeTime(item.createdAt, now)} ago`}
                 {item.images.length > 0 ? ` · ${item.images.length} ${item.images.length === 1 ? 'image' : 'images'}` : ''}
                 {item.poll ? ' · poll' : ''}
               </Text>

@@ -1,6 +1,6 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
-import type { Commit, CommitThread, HeadlinePage, Page, Profile } from './types';
+import type { Commit, CommitThread, GuildBoard, HeadlinePage, Page, Profile } from './types';
 
 const pagedQueries = { predicate: (query: { queryKey: readonly unknown[] }) => ['log', 'replies', 'user-commits', 'organization-mentions', 'organization-commits'].includes(String(query.queryKey[0])) };
 const listQueries = { predicate: (query: { queryKey: readonly unknown[] }) => ['commit-search', 'related'].includes(String(query.queryKey[0])) };
@@ -27,6 +27,10 @@ export function patchCommit(queryClient: QueryClient, id: string, change: (commi
 
   queryClient.setQueriesData<HeadlinePage>({ queryKey: ['headline'] }, (page) => (page && Array.isArray(page.commits) ? { ...page, commits: page.commits.map(patch) } : page));
 
+  queryClient.setQueriesData<InfiniteData<GuildBoard>>({ queryKey: ['guild'] }, (data) =>
+    data && Array.isArray(data.pages) ? { ...data, pages: data.pages.map((page) => ({ ...page, data: page.data.map(patch), pinned_commit: page.pinned_commit ? patch(page.pinned_commit) : page.pinned_commit })) } : data,
+  );
+
   queryClient.setQueriesData<CommitThread>({ queryKey: ['commit'] }, (thread) =>
     thread ? { commit: patch(thread.commit), ancestors: thread.ancestors.map(patch), series: thread.series.map(patch) } : thread,
   );
@@ -39,6 +43,9 @@ export function removeCommit(queryClient: QueryClient, id: string): void {
   queryClient.setQueriesData<Commit[]>(listQueries, (list) => (Array.isArray(list) ? list.filter((commit) => commit.id !== id) : list));
   queryClient.setQueriesData<Page<Commit>>({ queryKey: ['thread'] }, (page) => (page ? { ...page, data: page.data.filter((commit) => commit.id !== id) } : page));
   queryClient.setQueriesData<HeadlinePage>({ queryKey: ['headline'] }, (page) => (page && Array.isArray(page.commits) ? { ...page, commits: page.commits.filter((commit) => commit.id !== id) } : page));
+  queryClient.setQueriesData<InfiniteData<GuildBoard>>({ queryKey: ['guild'] }, (data) =>
+    data && Array.isArray(data.pages) ? { ...data, pages: data.pages.map((page) => ({ ...page, data: page.data.filter((commit) => commit.id !== id), pinned_commit: page.pinned_commit?.id === id ? null : page.pinned_commit })) } : data,
+  );
 }
 
 export function prependCommit(queryClient: QueryClient, commit: Commit): void {

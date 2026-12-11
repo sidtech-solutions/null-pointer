@@ -1,0 +1,51 @@
+import { guildLabels, missedLabel, uniqueBy } from '../guilds';
+
+const laravel = { handle: 'laravel', name: 'Laravel', emoji: '🔥', icon_url: null };
+const php = { handle: 'php', name: 'PHP', emoji: '🐘', icon_url: null };
+
+describe('guildLabels', () => {
+  it('shows nothing for a commit that names no guild', () => {
+    expect(guildLabels({ guild: null, guild_mentions: [] })).toEqual({ guilds: [], note: null });
+    expect(guildLabels({})).toEqual({ guilds: [], note: null });
+    expect(guildLabels({ guild_mentions: null })).toEqual({ guilds: [], note: null });
+  });
+
+  it('names the board a commit was posted to', () => {
+    expect(guildLabels({ guild: laravel, guild_mentions: { php } })).toEqual({ guilds: [laravel], note: 'board post' });
+  });
+
+  it('names the guilds the hashtags match, whether the server keyed them or listed them', () => {
+    expect(guildLabels({ guild: null, guild_mentions: { laravel, php } })).toEqual({ guilds: [laravel, php], note: null });
+    expect(guildLabels({ guild_mentions: [laravel, laravel] })).toEqual({ guilds: [laravel], note: null });
+  });
+
+  it('says a commit is on Following because of a joined guild, and leads with that guild', () => {
+    expect(guildLabels({ guild_mentions: { laravel, php }, joined_guild: 'PHP' })).toEqual({ guilds: [php, laravel], note: 'because you joined' });
+    expect(guildLabels({ guild: laravel, joined_guild: 'laravel' })).toEqual({ guilds: [laravel], note: 'because you joined' });
+  });
+
+  it('still labels the joined guild when its badge is missing', () => {
+    expect(guildLabels({ guild_mentions: [], joined_guild: 'rust' })).toEqual({ guilds: [{ handle: 'rust', name: 'rust', emoji: null }], note: 'because you joined' });
+  });
+
+  it('ignores badges without a handle', () => {
+    expect(guildLabels({ guild_mentions: { broken: { name: 'x' } as never, php } })).toEqual({ guilds: [php], note: null });
+  });
+});
+
+describe('missedLabel', () => {
+  it('is nothing for none, the count, or 99+', () => {
+    expect(missedLabel(0)).toBeNull();
+    expect(missedLabel(undefined)).toBeNull();
+    expect(missedLabel(3)).toBe('3');
+    expect(missedLabel(99)).toBe('99');
+    expect(missedLabel(120)).toBe('99+');
+  });
+});
+
+describe('uniqueBy', () => {
+  it('keeps the first of each, in order', () => {
+    expect(uniqueBy([{ id: 'a' }, { id: 'b' }, { id: 'a' }, { id: 'c' }], (item) => item.id)).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    expect(uniqueBy([], (item: { id: string }) => item.id)).toEqual([]);
+  });
+});

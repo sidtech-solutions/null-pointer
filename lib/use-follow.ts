@@ -2,7 +2,7 @@ import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-
 import { Alert } from 'react-native';
 
 import { api, ApiError } from './client';
-import type { Connection, Notification, Page, Profile } from './types';
+import type { Connection, Notification, Page, Profile, SuggestedUser } from './types';
 
 // Optimistic: patches every cached copy of the user immediately, rolls back on error.
 export function useFollow() {
@@ -14,6 +14,9 @@ export function useFollow() {
     );
     queryClient.setQueriesData<InfiniteData<Page<Connection>>>({ queryKey: ['connections'] }, (data) =>
       data ? { ...data, pages: data.pages.map((page) => ({ ...page, data: page.data.map((c) => (c.user.handle === username ? { ...c, is_followed: isFollowing } : c)) })) } : data,
+    );
+    queryClient.setQueriesData<InfiniteData<{ data: SuggestedUser[] }>>({ queryKey: ['guild-members'] }, (data) =>
+      data && Array.isArray(data.pages) ? { ...data, pages: data.pages.map((page) => ({ ...page, data: page.data.map((member) => (member.handle === username ? { ...member, is_followed: isFollowing } : member)) })) } : data,
     );
     queryClient.setQueriesData<InfiniteData<Page<Notification>>>({ queryKey: ['notifications'] }, (data) =>
       data ? { ...data, pages: data.pages.map((page) => ({ ...page, data: page.data.map((n) => (n.actor?.handle === username ? { ...n, actor: { ...n.actor, is_followed: isFollowing } } : n)) })) } : data,

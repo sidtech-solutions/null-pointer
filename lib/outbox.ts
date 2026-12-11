@@ -24,6 +24,8 @@ export type OutboxItem = {
   poll: NewPoll | null;
   /** The handle of the organization it goes out as; absent or null when it goes out as the user. */
   author?: string | null;
+  /** The handle of the guild whose board it goes to; absent or null for the logs. */
+  guildHandle?: string | null;
   images: Attachment[];
   createdAt: string;
   attempts: number;
@@ -79,7 +81,7 @@ function folder(): Directory {
 }
 
 /** Keeps the draft and copies its images somewhere the system will not clean up before they are sent. */
-export async function enqueue(draft: { body: string; parentId?: string | null; quotedCommitId?: string | null; poll?: NewPoll | null; author?: string | null; images: Attachment[] }): Promise<OutboxItem> {
+export async function enqueue(draft: { body: string; parentId?: string | null; quotedCommitId?: string | null; poll?: NewPoll | null; author?: string | null; guildHandle?: string | null; images: Attachment[] }): Promise<OutboxItem> {
   const id = randomHex(8);
   const kept: Attachment[] = [];
 
@@ -100,6 +102,7 @@ export async function enqueue(draft: { body: string; parentId?: string | null; q
     quotedCommitId: draft.quotedCommitId ?? null,
     poll: draft.poll ?? null,
     author: draft.author ?? null,
+    guildHandle: draft.guildHandle ?? null,
     images: kept,
     createdAt: new Date().toISOString(),
     attempts: 0,
@@ -162,7 +165,7 @@ export async function push(queryClient: QueryClient): Promise<number> {
 
       try {
         const { uploads, descriptions } = await toUploads(item.images);
-        const created = await api.createCommit(item.body, { parentId: item.parentId, quotedCommitId: item.quotedCommitId, images: uploads, descriptions, poll: item.poll, author: item.author ?? null });
+        const created = await api.createCommit(item.body, { parentId: item.parentId, quotedCommitId: item.quotedCommitId, images: uploads, descriptions, poll: item.poll, author: item.author ?? null, guildHandle: item.guildHandle ?? null });
 
         forgetFiles(item);
         write(read().filter((candidate) => candidate.id !== item.id));
@@ -170,6 +173,9 @@ export async function push(queryClient: QueryClient): Promise<number> {
 
         if (item.parentId) {
           queryClient.invalidateQueries({ queryKey: ['replies', item.parentId] });
+        } else if (item.guildHandle) {
+          // A board post stays on its board: it is not in the logs to be put on top of.
+          queryClient.invalidateQueries({ queryKey: ['guild', item.guildHandle] });
         } else {
           prependCommit(queryClient, created);
         }

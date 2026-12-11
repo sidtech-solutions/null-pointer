@@ -8,11 +8,13 @@ import { CommitBody, isFolded } from '@/components/commit-body';
 import { CommitPoll } from '@/components/commit-poll';
 import { CommitMedia } from '@/components/commit-media';
 import { GraphRail } from '@/components/graph-rail';
+import { GuildLabels } from '@/components/guild-labels';
 import { LiveBadge } from '@/components/live-badge';
 import { RelativeTime } from '@/components/relative-time';
 import { Text } from '@/components/text';
 import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
 import { relativeTime, shortHash } from '@/lib/display';
+import { guildLabels } from '@/lib/guilds';
 import { openLink } from '@/lib/links';
 import { isOwnCommit } from '@/lib/profiles';
 import type { Commit } from '@/lib/types';
@@ -80,6 +82,11 @@ export const CommitRow = memo(function CommitRow({
   const translation = commit.translated && commit.translation?.translated ? commit.translation : null;
   const segments = translation ? (folded && translation.translated?.preview_segments ? translation.translated.preview_segments : translation.translated?.body_segments) : folded && commit.preview_segments ? commit.preview_segments : commit.body_segments;
   const canVote = viewerId !== undefined && !isOwn && (commit.status === 'approved' || commit.status === '');
+  // A board post names its guild; an ordinary commit, the guilds its hashtags match. On a guild's own board every
+  // row would carry the same label, so that one is left off there, with the note that goes with it.
+  const labels = guildLabels(commit);
+  const boardGuild = handlers.boardGuild?.toLowerCase();
+  const guilds = boardGuild ? { guilds: labels.guilds.filter((guild) => guild.handle.toLowerCase() !== boardGuild), note: null } : labels;
 
   // The header and body open the commit; the action row below them is a sibling, not a child, of that press area.
   return (
@@ -111,6 +118,8 @@ export const CommitRow = memo(function CommitRow({
               </>
             )}
           </View>
+
+          <GuildLabels guilds={guilds.guilds} note={guilds.note} onOpen={handlers.onOpenGuild} />
 
           {commit.parent && (
             <Pressable onPress={() => handlers.onOpen?.(commit.parent!)} style={styles.replyingTo} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Replying to ${typeof commit.parent.deleted_at === 'string' ? 'a deleted commit' : `@${commit.parent.author?.handle}`}. Opens it`}>

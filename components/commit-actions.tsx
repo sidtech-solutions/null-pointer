@@ -30,6 +30,14 @@ export type CommitHandlers = {
   /** An @mention of a GitHub organization opens its page, not a profile. */
   onOpenOrg?: (handle: string) => void;
   onPastel?: (commit: Commit) => void;
+  /** A guild's label opens its board. */
+  onOpenGuild?: (handle: string) => void;
+  /** The guild whose board is showing: its own label is left off the rows there. */
+  boardGuild?: string | null;
+  /** On a board the user moderates: features the commit there, or takes the feature away. */
+  onBoardPin?: (commit: Commit) => void;
+  /** The commit pinned to the board being shown, so its menu offers to unpin it. */
+  boardPinnedId?: string | null;
   /** Lists who starred one of the user's own commits. */
   onStargazers?: (commit: Commit) => void;
   onVote?: (commit: Commit, optionId: string) => void;
@@ -122,6 +130,9 @@ export function CommitActions({
     // Only the author is told who starred a commit, as on the web.
     const canSeeStargazers = isPersonal && commit.stars_count > 0 && Boolean(handlers.onStargazers);
     const stargazers = () => handlers.onStargazers?.(commit);
+    // A guild's moderator features one top-level commit of its board.
+    const canBoardPin = Boolean(handlers.onBoardPin) && (!commit.parent_id || commit.id === handlers.boardPinnedId);
+    const boardPin = () => handlers.onBoardPin?.(commit);
 
     // The system sheet on iOS, the app's own on Android; one list of choices feeds both.
     showOptions(commit.short_hash || '', [
@@ -130,6 +141,7 @@ export function CommitActions({
       ...(canTranslate ? [{ label: 'Translate', run: translate }] : []),
       ...(canSeeStargazers ? [{ label: 'Who starred this', run: stargazers }] : []),
       ...(canPin ? [{ label: pinLabel, run: togglePin }] : []),
+      ...(canBoardPin ? [{ label: commit.id === handlers.boardPinnedId ? 'Unpin from board' : 'Pin to board', run: boardPin }] : []),
       ...(canReport ? [{ label: 'Report commit', run: report }] : []),
       ...(isOwn ? [{ label: 'Delete', run: remove, destructive: true }] : []),
     ]);

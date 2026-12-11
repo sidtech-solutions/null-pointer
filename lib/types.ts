@@ -76,6 +76,21 @@ export type ScheduledStatus = 'scheduled' | 'pending' | 'approved' | 'rejected' 
 /** A commit waiting in the user's queue, or one already submitted and what became of it. */
 export type ScheduledCommit = { id: string; /** The organization it goes out as, or null when it goes out as the user. */ author?: User | null; body: string | null; body_segments?: BodySegment[] | null; preview_segments?: BodySegment[] | null; poll_options: string[] | null; image_count: number; scheduled_at: string; submitted_at: string | null; status: ScheduledStatus };
 
+/** A guild as a commit names it: enough for a label that opens its board. `icon_url` is signed for the reader. */
+export type GuildBadge = { handle: string; name: string; emoji: string | null; icon_url?: string | null };
+
+/**
+ * A guild: a public group around a hashtag, with a bulletin board. Joining brings its commits to Following; muting
+ * hides them everywhere. A guild without a moderator is paused and takes no new board posts.
+ */
+export type Guild = GuildBadge & { description: string | null; member_count: number; is_joined: boolean; is_muted: boolean; is_paused: boolean; html_url?: string | null };
+
+/** A guild the user joined, with the commits they missed there since `read_from`: their last visit to its board, or the join. */
+export type JoinedGuild = GuildBadge & { missed_commits: number; read_from: string | null; html_url?: string | null };
+
+/** A page of a guild's board: 30 commits, newest first, beside the guild itself, the moderator's pin and whether the reader moderates it. */
+export type GuildBoard = { guild: Guild; pinned_commit: Commit | null; can_moderate: boolean; data: Commit[]; next: number | null };
+
 /** A hot topic: what many people are committing about, with a short recap while it is fresh and safe to show. */
 export type Headline = { id: string; name: string; summary: string | null };
 
@@ -134,6 +149,13 @@ export type Commit = {
   series_size?: number | null;
   poll?: Poll | null;
   pasteis_count?: number;
+  /** The guild whose board the commit was posted to, or null for an ordinary commit. Absent when the server did not load it. */
+  guild?: GuildBadge | null;
+  guild_handle?: string | null;
+  /** The guilds the body's hashtags name, by handle. The server sends an empty list when there are none. */
+  guild_mentions?: Record<string, GuildBadge> | GuildBadge[] | null;
+  /** On Following: the handle of the joined guild that alone brought the commit there. */
+  joined_guild?: string | null;
   /** App only: the translation fetched for this commit, and whether it is the one showing. */
   translation?: CommitTranslation | null;
   translated?: boolean;

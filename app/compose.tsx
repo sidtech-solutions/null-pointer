@@ -44,8 +44,9 @@ export default function ComposeScreen() {
     setLeft(true);
     router.back();
   };
-  const { quote } = useLocalSearchParams<{ quote?: string }>();
-  const stashName = quote ? `quote-${quote}` : 'composer';
+  // `guild` is the hashtag of the board the commit goes to instead of the logs; a quote may go there too.
+  const { quote, guild } = useLocalSearchParams<{ quote?: string; guild?: string }>();
+  const stashName = quote ? `quote-${quote}` : guild ? `guild-${guild}` : 'composer';
   // The text lives outside React: a keystroke re-renders the input and the strips that read it, not this screen.
   const [draft] = useState(() => createDraft(''));
   const [restored, setRestored] = useState(false);
@@ -145,13 +146,20 @@ export default function ComposeScreen() {
     mutationFn: async () => {
       const { uploads, descriptions } = await toUploads(attachments.images);
 
-      return api.createCommit(draft.get().trim(), { quotedCommitId: quote ?? null, images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null });
+      return api.createCommit(draft.get().trim(), { quotedCommitId: quote ?? null, images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null, guildHandle: guild ?? null });
     },
     onSuccess: async (created) => {
       await dropStash(account.user?.id, stashName);
       // Leave first: the screen unmounts under the dismiss, so nothing flashes empty.
       leave();
-      prependCommit(queryClient, created);
+
+      // A board post stays on its board: it is not in the logs to be put on top of.
+      if (guild) {
+        queryClient.invalidateQueries({ queryKey: ['guild', guild] });
+      } else {
+        prependCommit(queryClient, created);
+      }
+
       queryClient.invalidateQueries({ queryKey: ['log'] });
       queryClient.invalidateQueries({ queryKey: ['me'] });
       refreshStreakWidget({ force: true });
@@ -175,7 +183,7 @@ export default function ComposeScreen() {
     mutationFn: async () => {
       const { uploads, descriptions } = await toUploads(attachments.images);
 
-      return api.scheduleCommit(draft.get().trim(), scheduledAtOf(scheduledAt ?? new Date()), { images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null });
+      return api.scheduleCommit(draft.get().trim(), scheduledAtOf(scheduledAt ?? new Date()), { images: uploads, descriptions, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null, guildHandle: guild ?? null });
     },
     onSuccess: async (created) => {
       await dropStash(account.user?.id, stashName);
@@ -191,7 +199,7 @@ export default function ComposeScreen() {
   const keepForLater = async () => {
     const trimmed = draft.get().trim();
 
-    await enqueue({ body: trimmed, quotedCommitId: quote ?? null, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null, images: attachments.images });
+    await enqueue({ body: trimmed, quotedCommitId: quote ?? null, poll: poll ? { ...poll, options: poll.options.map((option) => option.trim()) } : null, author: organization?.handle ?? null, guildHandle: guild ?? null, images: attachments.images });
     await dropStash(account.user?.id, stashName);
     leave();
     notify('warning');
@@ -239,7 +247,7 @@ export default function ComposeScreen() {
         <Pressable onPress={cancel} disabled={busy} hitSlop={8} style={styles.barButton} accessibilityRole="button" accessibilityHint="Keeps your draft for next time">
           <Text variant="nav">Cancel</Text>
         </Pressable>
-        <Text variant="name" numberOfLines={1} style={styles.title}>{quote ? `Quote @${handle ?? ''}` : 'New commit'}</Text>
+        <Text variant="name" numberOfLines={1} style={styles.title}>{quote ? `Quote @${handle ?? ''}` : guild ? `Post to #${guild}` : 'New commit'}</Text>
         <View style={styles.barButton}>
           <SubmitButton draft={draft} canCommit={canCommit} busy={busy} accent={accent} label={scheduledAt ? 'Schedule' : 'Commit'} onPress={submit} />
         </View>
@@ -247,6 +255,12 @@ export default function ComposeScreen() {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} style={styles.scroll}>
         {error && <Text variant="small" color={theme.destructive}>{error}</Text>}
+
+        {guild && !previewing && (
+          <Text variant="small" muted>
+            Goes to <Text variant="mono" color={theme.primary}>#{guild}</Text>&apos;s board. It shows there and on Following for its members, not in the general logs or on your profile.
+          </Text>
+        )}
 
         {account.user && organizations.length > 0 && !previewing && <PostAs user={account.user} organizations={organizations} value={organization?.handle ?? null} onChange={setPostAs} disabled={busy} />}
 

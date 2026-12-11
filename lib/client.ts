@@ -2,7 +2,7 @@ import { utf8 } from './bytes';
 import { currentKey } from './device-key';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
-import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
+import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Guild, GuildBoard, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, JoinedGuild, LinkPreview, Message, MessageReaction, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
 
 export const ProductionUrl = 'https://dev-null.sh';
 
@@ -137,6 +137,18 @@ async function send(method: string, path: string, query: Query = {}, payload?: u
   } catch {
     throw new ApiError('fatal: dev-null.sh sent an answer the app could not read.', response.status);
   }
+}
+
+/** The page after this one in a list paged by number: by its last page when the server counts them, otherwise by its next link. */
+export function nextPage(json: any, page: number): number | null {
+  const current = Number(json?.meta?.current_page ?? page);
+  const last = json?.meta?.last_page;
+
+  if (typeof last === 'number') {
+    return current < last ? current + 1 : null;
+  }
+
+  return typeof json?.links?.next === 'string' && json.links.next !== '' ? current + 1 : null;
 }
 
 export function nextCursor<T>(page: Page<T>): string | null {
@@ -342,6 +354,66 @@ export const api = {
     }
   },
 
+  /**
+   * The guild directory, 24 a page by member count, searched by name, handle or description. Guilds are a preview
+   * upstream: an account they are not available to gets 404 from every guild route.
+   */
+  async guilds(term = '', page = 1): Promise<{ data: Guild[]; next: number | null }> {
+    const json = await send('GET', 'guilds', { q: term.trim().replace(/^#/, '').slice(0, 100), page: page > 1 ? String(page) : null });
+
+    return { data: Array.isArray(json.data) ? json.data.filter((guild: Guild) => guild && typeof guild.handle === 'string') : [], next: nextPage(json, page) };
+  },
+
+  /** One page of a guild's board, with the guild, its pinned commit and whether the user moderates it. */
+  async guild(handle: string, page = 1): Promise<GuildBoard> {
+    const json = await send('GET', `guilds/${encode(handle)}`, { page: page > 1 ? String(page) : null });
+
+    return { guild: json.guild, pinned_commit: json.pinned_commit ?? null, can_moderate: json.can_moderate === true, data: Array.isArray(json.data) ? json.data : [], next: nextPage(json, page) };
+  },
+
+  /** A guild's members, the moderator first and then the newest joins, 50 a page, with the follow flags and the moderator's id. */
+  async guildMembers(handle: string, page = 1): Promise<{ data: SuggestedUser[]; moderator_id: string | null; next: number | null }> {
+    const json = await send('GET', `guilds/${encode(handle)}/members`, { page: page > 1 ? String(page) : null });
+
+    return { data: Array.isArray(json.data) ? json.data : [], moderator_id: typeof json.moderator_id === 'string' ? json.moderator_id : null, next: nextPage(json, page) };
+  },
+
+  /** Joining brings the guild's commits to Following and clears a mute of it. */
+  async joinGuild(handle: string): Promise<void> {
+    await send('POST', `guilds/${encode(handle)}/membership`);
+  },
+
+  async leaveGuild(handle: string): Promise<void> {
+    await send('DELETE', `guilds/${encode(handle)}/membership`);
+  },
+
+  /** Muting hides the guild's commits from logs and search, even while the user stays a member. */
+  async muteGuild(handle: string, muted: boolean): Promise<void> {
+    await send(muted ? 'POST' : 'DELETE', `guilds/${encode(handle)}/mute`);
+  },
+
+  /** A private report to the admins, up to 500 characters. Reporting again keeps the first. Not for a guild the user moderates. */
+  async reportGuild(handle: string, details: string): Promise<void> {
+    await send('POST', `guilds/${encode(handle)}/reports`, {}, { details });
+  },
+
+  /** The guilds the user joined and did not mute, most missed commits first. Empty while guilds are not available to them. */
+  async joinedGuilds(): Promise<JoinedGuild[]> {
+    const json = await send('GET', 'me/guilds');
+
+    return Array.isArray(json.data) ? json.data.filter((guild: JoinedGuild) => guild && typeof guild.handle === 'string') : [];
+  },
+
+  /** Opening a board clears its missed commits. A guild the user did not join has nothing to clear. */
+  async markGuildRead(handle: string): Promise<void> {
+    await send('PUT', `guilds/${encode(handle)}/read`);
+  },
+
+  /** The moderator features one commit on the guild's board, in place of any pin before it. */
+  async pinGuildCommit(handle: string, commitId: string, pinned: boolean): Promise<void> {
+    await send(pinned ? 'PUT' : 'DELETE', `guilds/${encode(handle)}/commits/${encode(commitId)}/pin`);
+  },
+
   /** The hot topics of the moment, a handful at most, as the web's aside lists them. */
   async headlines(): Promise<Headline[]> {
     const json = await send('GET', 'headlines');
@@ -471,8 +543,13 @@ export const api = {
    * empty when there are images. `author` is the handle of an organization the
    * user is a member of, to post as it instead of as themselves.
    */
-  async createCommit(body: string, options: { parentId?: string | null; quotedCommitId?: string | null; images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null; author?: string | null } = {}): Promise<Commit> {
+  async createCommit(body: string, options: { parentId?: string | null; quotedCommitId?: string | null; images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null; author?: string | null; guildHandle?: string | null } = {}): Promise<Commit> {
     const payload: Record<string, unknown> = { body };
+
+    // A commit or a quote, never a reply, may go to a guild's board instead of the logs.
+    if (options.guildHandle && !options.parentId) {
+      payload.guild_handle = options.guildHandle;
+    }
 
     if (options.author) {
       payload.author = options.author;
@@ -712,8 +789,12 @@ export const api = {
    * Images and a poll go as on a commit; up to 10 can wait at once. Queued as an organization, it is canceled if
    * the user left it by then.
    */
-  async scheduleCommit(body: string, scheduledAt: string, options: { images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null; author?: string | null } = {}): Promise<ScheduledCommit> {
+  async scheduleCommit(body: string, scheduledAt: string, options: { images?: Upload[]; descriptions?: string[]; poll?: NewPoll | null; author?: string | null; guildHandle?: string | null } = {}): Promise<ScheduledCommit> {
     const payload: Record<string, unknown> = { body, scheduled_at: scheduledAt };
+
+    if (options.guildHandle) {
+      payload.guild_handle = options.guildHandle;
+    }
 
     if (options.author) {
       payload.author = options.author;

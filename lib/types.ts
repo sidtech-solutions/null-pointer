@@ -180,13 +180,25 @@ export type Profile = {
 
 export type Connection = { user: User; is_followed: boolean; follows_you: boolean };
 
-export type NotificationType = 'replied' | 'mentioned' | 'starred' | 'quoted' | 'followed' | 'approved' | 'rejected' | string;
+export type NotificationType = 'replied' | 'mentioned' | 'starred' | 'quoted' | 'followed' | 'approved' | 'rejected' | 'first_commit' | 'leveled_up' | 'timed_out' | string;
+
+/** A timeout a moderator gave the user: why, for how long in words, and when posting resumes. */
+export type NotificationTimeout = { reason: string; duration: string; ends_at: string };
 
 export type Notification = {
   id: string;
   type: NotificationType;
+  /** A person, or an organization that replied, quoted or mentioned; `type` says which. */
   actor: User & { is_followed?: boolean };
   actors?: User[];
+  /** The organization the user hears about it for, as one of its members; null or absent when it is their own. */
+  organization?: Organization | null;
+  /** On `timed_out` only. */
+  timeout?: NotificationTimeout | null;
+  /** On `leveled_up`, when the server says which level and rank. */
+  level?: number | null;
+  rank?: string | null;
+  rank_description?: string | null;
   actors_count?: number;
   created_at: string | null;
   read_at?: string | null;

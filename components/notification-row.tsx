@@ -1,4 +1,4 @@
-import { AtSign, Check, ChevronDown, ChevronRight, MessageSquareReply, Quote, Star, UserPlus, X } from 'lucide-react-native';
+import { AtSign, Check, ChevronDown, ChevronRight, ChevronsUp, GitCommitVertical, Hourglass, MessageSquareReply, Quote, Star, UserPlus, X } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,7 +11,12 @@ import { isOrganization } from '@/lib/profiles';
 import type { Notification, User } from '@/lib/types';
 
 export function isModeration(notification: Notification): boolean {
-  return notification.type === 'approved' || notification.type === 'rejected';
+  return notification.type === 'approved' || notification.type === 'rejected' || notification.type === 'timed_out';
+}
+
+/** From /dev/null itself rather than from someone: a verdict, a timeout, a new level. It has no actor to name. */
+export function isSystem(notification: Notification): boolean {
+  return isModeration(notification) || notification.type === 'leveled_up';
 }
 
 export function isFollow(notification: Notification): boolean {
@@ -33,22 +38,49 @@ export function groupNoun(notification: Notification): string {
   }
 }
 
+// A member hears about their organization's commits and mentions as the organization's, not their own.
 function sentence(notification: Notification): string {
+  const organization = notification.organization?.handle ? `@${notification.organization.handle}` : null;
+  const whose = organization ? `${organization}'s` : 'your';
+
   switch (notification.type) {
     case 'followed':
       return 'followed you';
     case 'mentioned':
-      return 'mentioned you';
+      return organization ? `mentioned ${organization}` : 'mentioned you';
     case 'starred':
-      return 'starred your commit';
+      return `starred ${whose} commit`;
     case 'quoted':
-      return 'quoted your commit';
+      return `quoted ${whose} commit`;
+    case 'first_commit':
+      return 'made their first commit';
     case 'approved':
     case 'rejected':
-      return `Your commit was ${notification.type}`;
+      return `${organization ? whose : 'Your'} commit was ${notification.type}`;
+    case 'timed_out':
+      return 'You were put in timeout';
+    case 'leveled_up':
+      return typeof notification.level === 'number' ? `You reached level ${notification.level}${notification.rank ? `: ${notification.rank}` : ''}` : 'You reached a new level';
     default:
-      return 'replied to your commit';
+      return `replied to ${whose} commit`;
   }
+}
+
+function verdict(notification: Notification): string {
+  switch (notification.type) {
+    case 'timed_out':
+      return 'timeout';
+    case 'leveled_up':
+      return 'level up';
+    default:
+      return notification.type;
+  }
+}
+
+function resumes(iso: string): string {
+  const date = new Date(iso);
+
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
 function others(notification: Notification): string {
@@ -71,6 +103,12 @@ function Icon({ type, color, size = 16, filled = false }: { type: string; color:
       return <Check size={size} color={color} strokeWidth={2} />;
     case 'rejected':
       return <X size={size} color={color} strokeWidth={2} />;
+    case 'timed_out':
+      return <Hourglass size={size} color={color} strokeWidth={2} />;
+    case 'leveled_up':
+      return <ChevronsUp size={size} color={color} strokeWidth={2} />;
+    case 'first_commit':
+      return <GitCommitVertical size={size} color={color} strokeWidth={2} />;
     default:
       return <MessageSquareReply size={size} color={color} strokeWidth={2} />;
   }
@@ -101,8 +139,11 @@ export const NotificationRow = memo(function NotificationRow({
   onOpenActor?: (user: User) => void;
 }) {
   const theme = useTheme();
-  const moderation = isModeration(notification);
+  // A verdict, a timeout or a level names no actor: it shows as a pill and a plain sentence.
+  const moderation = isSystem(notification);
   const rejection = notification.type === 'rejected';
+  const timeout = notification.type === 'timed_out' ? (notification.timeout ?? null) : null;
+  const warned = rejection || notification.type === 'timed_out';
   const actors = notification.actors && notification.actors.length > 0 ? notification.actors : [notification.actor];
   const more = Math.max(0, (notification.actors_count ?? actors.length) - Math.min(actors.length, 3));
   const lane = moderation ? theme.inkMuted : laneColor(theme, notification.actor?.lane);
@@ -117,8 +158,8 @@ export const NotificationRow = memo(function NotificationRow({
       <View style={styles.content}>
         <View style={styles.head}>
           {moderation ? (
-            <View style={[styles.verdict, { backgroundColor: rejection ? theme.destructiveSoft : theme.wash }]}>
-              <Text variant="mono" color={rejection ? theme.destructive : theme.inkMuted} style={styles.tiny}>{notification.type}</Text>
+            <View style={[styles.verdict, { backgroundColor: warned ? theme.destructiveSoft : theme.wash }]}>
+              <Text variant="mono" color={warned ? theme.destructive : theme.inkMuted} style={styles.tiny}>{verdict(notification)}</Text>
             </View>
           ) : (
             <View style={styles.avatars}>
@@ -172,9 +213,23 @@ export const NotificationRow = memo(function NotificationRow({
                 {notification.reason}
               </Text>
             ) : null}
-            <Text variant="small" muted>Only you can see this update and your rejected commit.</Text>
+            <Text variant="small" muted>{notification.organization?.handle ? `Only @${notification.organization.handle}'s members can see this update and its rejected commit.` : 'Only you can see this update and your rejected commit.'}</Text>
           </View>
         )}
+
+        {timeout && (
+          <View style={styles.rejection}>
+            <Text variant="small">
+              <Text variant="mono" muted>reason: </Text>
+              {timeout.reason}
+              <Text variant="mono" muted> · duration: </Text>
+              {timeout.duration}
+            </Text>
+            {resumes(timeout.ends_at) !== '' && <Text variant="small" muted>Posting resumes {resumes(timeout.ends_at)}.</Text>}
+          </View>
+        )}
+
+        {notification.type === 'leveled_up' && notification.rank_description ? <Text variant="small" muted>{notification.rank_description}</Text> : null}
 
         {grouped && (
           <Pressable onPress={() => onToggleGroup(notification)} style={styles.toggle} hitSlop={8} accessibilityRole="button" accessibilityLabel={open ? `Hide ${noun}` : `${notification.event_count} ${noun}`}>
@@ -194,7 +249,7 @@ export const NotificationRow = memo(function NotificationRow({
                   <View style={styles.itemHead}>
                     <Text variant="name" numberOfLines={1} style={styles.shrink} onPress={onOpenActor && item.actor ? () => onOpenActor(item.actor) : undefined} accessibilityRole="link">{item.actor?.name || item.actor?.handle}</Text>
                     <View style={styles.spacer} />
-                    <Icon type={item.type} color={isModeration(item) ? theme.inkMuted : laneColor(theme, item.actor?.lane)} filled={item.type === 'starred'} />
+                    <Icon type={item.type} color={isSystem(item) ? theme.inkMuted : laneColor(theme, item.actor?.lane)} filled={item.type === 'starred'} />
                     <RelativeTime iso={item.created_at} />
                     {isFollow(item) && !isOrganization(item.actor) && typeof item.actor?.is_followed === 'boolean' && <FollowButton username={item.actor.handle} isFollowing={item.actor.is_followed} />}
                   </View>

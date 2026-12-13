@@ -1,13 +1,14 @@
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, X } from 'lucide-react-native';
+import { ChevronLeft, Plus, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { GuildIcon } from '@/components/guild-icon';
 import { Header } from '@/components/header';
 import { PersonSkeleton } from '@/components/person-skeleton';
 import { Text } from '@/components/text';
@@ -57,6 +58,13 @@ export default function GuildsScreen() {
             </Pressable>
             <Text variant="name" style={styles.title}>Guilds</Text>
           </View>
+        }
+        right={
+          unavailable ? null : (
+            <Pressable onPress={() => router.push('/guild-form')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Create a guild">
+              <Plus size={22} color={theme.ink} strokeWidth={2} />
+            </Pressable>
+          )
         }
       />
 
@@ -108,9 +116,7 @@ export default function GuildsScreen() {
 
           return (
             <Pressable onPress={() => router.push({ pathname: '/guilds/[handle]', params: { handle: item.handle } })} style={({ pressed }) => [styles.row, { borderBottomColor: theme.hairline }, pressed && { backgroundColor: theme.wash }]} accessibilityRole="button" accessibilityLabel={`${item.name || item.handle}, ${item.member_count ?? 0} members`}>
-              <View style={[styles.emoji, { backgroundColor: theme.wash }]}>
-                <Text style={styles.emojiText}>{item.emoji || '#'}</Text>
-              </View>
+              <GuildIcon guild={item} size={40} />
               <View style={styles.column}>
                 <View style={styles.names}>
                   <Text variant="name" numberOfLines={1} style={styles.shrink}>{item.name || item.handle}</Text>
@@ -168,8 +174,6 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 12, borderRadius: Radius.lg },
   input: { flex: 1, fontSize: 15, paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: Space.gutter, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  emoji: { width: 40, height: 40, borderRadius: Radius.lg, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  emojiText: { fontSize: 20, lineHeight: 26 },
   column: { flex: 1, gap: 2 },
   names: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   shrink: { flexShrink: 1 },

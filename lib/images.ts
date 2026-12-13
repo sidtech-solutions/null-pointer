@@ -84,6 +84,25 @@ export async function pickImages(source: Source, capacity: number): Promise<Atta
   return prepared;
 }
 
+/** One image from the library as a guild's icon: as it is when small enough, else scaled down to fit `maxBytes`. */
+export async function pickIcon(maxBytes: number): Promise<Attachment | null> {
+  const [picked] = await pickImages('library', 1);
+
+  if (!picked || picked.size <= maxBytes) {
+    return picked ?? null;
+  }
+
+  const rendered = await ImageManipulator.manipulate(picked.uri, { maxWidth: 1024, maxHeight: 1024 }).renderAsync();
+  const saved = await rendered.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+  const file = new File(saved.uri);
+
+  if (!file.exists || file.size === 0 || file.size > maxBytes) {
+    throw new ImageError('That image is too large for an icon.');
+  }
+
+  return { ...picked, uri: saved.uri, name: fileName(picked.name, 'image/jpeg'), type: 'image/jpeg', width: saved.width, height: saved.height, size: file.size };
+}
+
 /** A file another app shared, as the share sheet describes it. */
 export type SharedFile = { path: string; mimeType: string; fileName: string; size: number | null; width: number | null; height: number | null };
 

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ChevronRight, Hash } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { GuildIcon } from '@/components/guild-icon';
 import { Text } from '@/components/text';
 import { Radius, Space, useTheme } from '@/constants/theme';
 import { api, ApiError } from '@/lib/client';
@@ -52,7 +53,7 @@ export function GuildsEntry() {
 
         return (
           <Pressable key={guild.handle} onPress={() => router.push({ pathname: '/guilds/[handle]', params: { handle: guild.handle } })} style={({ pressed }) => [styles.row, { borderBottomColor: theme.hairline }, pressed && { backgroundColor: theme.wash }]} accessibilityRole="button" accessibilityLabel={`${guild.name || guild.handle}${missed ? `, ${missed} missed` : ''}`}>
-            <Text style={styles.emoji}>{guild.emoji || '#'}</Text>
+            <GuildIcon guild={guild} size={28} />
             <View style={styles.column}>
               <Text variant="name" numberOfLines={1}>{guild.name || guild.handle}</Text>
               <Text variant="mono" muted numberOfLines={1} style={styles.tiny}>#{guild.handle}</Text>
@@ -80,7 +81,6 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Space.gutter, paddingTop: 16, paddingBottom: 6 },
   tiny: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: Space.gutter, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  emoji: { fontSize: 20, lineHeight: 26, width: 28, textAlign: 'center' },
   column: { flex: 1, gap: 2 },
   badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
 });

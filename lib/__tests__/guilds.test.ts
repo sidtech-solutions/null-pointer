@@ -1,4 +1,4 @@
-import { guildForHashtag, guildLabels, missedLabel, uniqueBy } from '../guilds';
+import { guildForHashtag, guildFormError, guildLabels, hashtagOf, missedLabel, uniqueBy } from '../guilds';
 
 const laravel = { handle: 'laravel', name: 'Laravel', emoji: '🔥', icon_url: null };
 const php = { handle: 'php', name: 'PHP', emoji: '🐘', icon_url: null };
@@ -59,5 +59,30 @@ describe('uniqueBy', () => {
   it('keeps the first of each, in order', () => {
     expect(uniqueBy([{ id: 'a' }, { id: 'b' }, { id: 'a' }, { id: 'c' }], (item) => item.id)).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
     expect(uniqueBy([], (item: { id: string }) => item.id)).toEqual([]);
+  });
+});
+
+describe('hashtagOf', () => {
+  it('keeps letters, numbers and underscores, lowercased', () => {
+    expect(hashtagOf('Claude Code!')).toBe('claudecode');
+    expect(hashtagOf('  Rust_2024 🦀 ')).toBe('rust_2024');
+    expect(hashtagOf('Ünïcode')).toBe('ünïcode');
+  });
+});
+
+describe('guildFormError', () => {
+  it('passes a named, described guild', () => {
+    expect(guildFormError('Claude Code', 'For people who use it.')).toBeNull();
+  });
+
+  it('wants a name, a letter first, and a description', () => {
+    expect(guildFormError(' ', 'x')).toBe('Give the guild a display name.');
+    expect(guildFormError('123', 'x')).toBe('Use a name whose hashtag starts with a letter.');
+    expect(guildFormError('PHP', ' ')).toBe('Say what the guild is about.');
+  });
+
+  it('keeps an edited guild on its hashtag', () => {
+    expect(guildFormError('P H P', 'x', 'php')).toBeNull();
+    expect(guildFormError('PHP 8', 'x', 'php')).toBe('The name has to keep the hashtag #php.');
   });
 });

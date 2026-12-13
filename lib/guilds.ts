@@ -78,3 +78,31 @@ export function guildForHashtag(commit: Pick<Commit, 'guild' | 'guild_mentions'>
 
   return guilds.find((guild) => guild.handle.toLowerCase() === handle)?.handle ?? null;
 }
+
+export const GuildNameMax = 60;
+export const GuildDescriptionMax = 500;
+export const GuildIconMaxBytes = 2 * 1024 * 1024;
+
+/** The hashtag a display name stands for: its letters, numbers and underscores, lowercased, as the server makes it. */
+export function hashtagOf(name: string): string {
+  return name.replace(/[^\p{L}\p{M}\p{N}_]+/gu, '').toLowerCase();
+}
+
+/** Why a guild form cannot be sent yet, or null. `fixed` is the hashtag an edit has to keep. */
+export function guildFormError(name: string, description: string, fixed?: string | null): string | null {
+  const hashtag = hashtagOf(name);
+
+  if (name.trim() === '') {
+    return 'Give the guild a display name.';
+  }
+
+  if (!/^\p{L}/u.test(hashtag) || Array.from(hashtag).length > GuildNameMax) {
+    return 'Use a name whose hashtag starts with a letter.';
+  }
+
+  if (fixed && hashtag !== fixed.toLowerCase()) {
+    return `The name has to keep the hashtag #${fixed}.`;
+  }
+
+  return description.trim() === '' ? 'Say what the guild is about.' : null;
+}

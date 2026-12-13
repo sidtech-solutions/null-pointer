@@ -154,6 +154,7 @@ function RootLayoutNav() {
           <Stack.Screen name="guilds/index" />
           <Stack.Screen name="guilds/[handle]/index" />
           <Stack.Screen name="guilds/[handle]/members" />
+          <Stack.Screen name="guild-form" />
           <Stack.Screen name="search" />
           <Stack.Screen name="card/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="outbox" />

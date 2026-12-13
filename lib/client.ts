@@ -102,7 +102,13 @@ async function send(method: string, path: string, query: Query = {}, payload?: u
     const form = new FormData();
     form.append('payload', part('payload.json', 'application/json', utf8(body)));
     uploads.forEach((upload) => form.append(field, part(upload.name, upload.type, upload.bytes)));
-    request = { method, headers, body: form };
+
+    // PHP reads multipart from a POST only: anything else goes as one, signed and named as itself.
+    if (method !== 'POST') {
+      headers['X-HTTP-Method-Override'] = method;
+    }
+
+    request = { method: 'POST', headers, body: form };
   } else if (payload !== undefined) {
     headers['Content-Type'] = 'application/json';
     request = { method, headers, body };
@@ -396,6 +402,14 @@ export const api = {
   /** A private report to the admins, up to 500 characters. Reporting again keeps the first. Not for a guild the user moderates. */
   async reportGuild(handle: string, details: string): Promise<void> {
     await send('POST', `guilds/${encode(handle)}/reports`, {}, { details });
+  },
+
+  /** Creates a guild the user moderates, or edits one. `guild` is null when moderation holds it for review. */
+  async saveGuild(handle: string | null, fields: { name: string; description: string; emoji: string; removeIcon?: boolean }, icon?: Upload | null): Promise<{ guild: Guild | null; message: string | null }> {
+    const payload = { name: fields.name, description: fields.description, emoji: fields.emoji, ...(handle === null ? {} : { remove_icon: Boolean(fields.removeIcon) && !icon }) };
+    const json = await send(handle === null ? 'POST' : 'PUT', handle === null ? 'guilds' : `guilds/${encode(handle)}`, {}, payload, icon ? [icon] : undefined);
+
+    return json?.data?.handle ? { guild: json.data, message: null } : { guild: null, message: typeof json?.message === 'string' ? json.message : null };
   },
 
   /** The guilds the user joined and did not mute, most missed commits first. Empty while guilds are not available to them. */

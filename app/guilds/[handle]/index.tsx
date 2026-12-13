@@ -10,6 +10,7 @@ import type { CommitHandlers } from '@/components/commit-actions';
 import { CommitRow } from '@/components/commit-row';
 import { EmptyState } from '@/components/empty-state';
 import { Feed, type FeedItem, feedItems } from '@/components/feed';
+import { GuildIcon } from '@/components/guild-icon';
 import { GuildReportSheet } from '@/components/guild-report-sheet';
 import { Header } from '@/components/header';
 import { RootRow } from '@/components/root-row';
@@ -141,6 +142,7 @@ export default function GuildScreen() {
 
     showOptions(`#${guild.handle}`, [
       { label: 'Share link', run: () => Share.share(Platform.OS === 'ios' ? { url } : { message: url }) },
+      ...(canModerate ? [{ label: 'Edit guild', run: () => router.push({ pathname: '/guild-form', params: { handle: guild.handle } }) }] : []),
       { label: guild.is_muted ? 'Unmute guild' : 'Mute guild', run: () => mute.mutate(!guild.is_muted) },
       // A moderator has nobody to report their own guild to.
       ...(canModerate ? [] : [{ label: 'Report guild', run: () => setReporting(true), destructive: true }]),
@@ -154,9 +156,7 @@ export default function GuildScreen() {
       {guild && (
         <View style={styles.header}>
           <View style={styles.top}>
-            <View style={[styles.emoji, { backgroundColor: theme.wash }]}>
-              <Text style={styles.emojiText}>{guild.emoji || '#'}</Text>
-            </View>
+            <GuildIcon guild={guild} size={72} />
             <View style={styles.actions}>
               <Pressable onPress={more} hitSlop={4} style={({ pressed }) => [styles.iconButton, { backgroundColor: pressed ? theme.wash : theme.shell, borderColor: theme.rail }]} accessibilityRole="button" accessibilityLabel="More">
                 <Ellipsis size={16} color={theme.ink} strokeWidth={2} />
@@ -289,7 +289,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconButton: { width: 36, height: 36, borderRadius: Radius.md, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   emoji: { width: 72, height: 72, borderRadius: Radius.xl, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  emojiText: { fontSize: 36, lineHeight: 44 },
   names: { gap: 4 },
   handle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   shrink: { flexShrink: 1 },

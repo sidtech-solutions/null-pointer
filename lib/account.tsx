@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import type { User } from './types';
@@ -63,6 +64,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.removeItem(StorageKey);
     clearStreakWidget();
     queryClient.clear();
+    // Images seen while signed in go with the account.
+    Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch(() => {});
     setUser(null);
     setStatus('signed-out');
   }, [queryClient]);

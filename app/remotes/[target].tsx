@@ -26,7 +26,7 @@ import { MaxImages } from '@/lib/images';
 import { useKeyboardShown } from '@/lib/keyboard';
 import { insertMention, mentionBeforeCaret, useMentionSuggestions } from '@/lib/mentions';
 import { useNow } from '@/lib/now';
-import { accessNotice, isMine, isMuted, messageGist, MuteChoices, orgTitle, quickReactions, targetFromParam, targetKey, typingText } from '@/lib/remotes';
+import { accessNotice, isMine, isMuted, messageGist, MuteChoices, orgTitle, pullsOf, quickReactions, targetFromParam, targetKey, typingText } from '@/lib/remotes';
 import { keepRemoteDraft, remoteDraft } from '@/lib/remote-drafts';
 import { bumpRemotesUnread, patchInbox, removeFromInbox } from '@/lib/remotes-cache';
 import { showOptions } from '@/lib/options';
@@ -39,7 +39,7 @@ type Row =
   | { type: 'day'; key: string; label: string }
   | { type: 'head'; key: string; count: number }
   | { type: 'event'; key: string; message: Message }
-  | { type: 'message'; key: string; message: Message; mine: boolean; showsAuthor: boolean; pulled: boolean }
+  | { type: 'message'; key: string; message: Message; mine: boolean; showsAuthor: boolean; pulled: boolean; pulledBy?: { users: User[]; total: number } }
   | { type: 'pending'; key: string; message: PendingMessage };
 
 /** Where you left off: above the first message from someone else since you last pulled, as the web's HEAD line. */
@@ -178,6 +178,8 @@ export default function ThreadScreen() {
     let previousAuthor: string | null = null;
     const partnerRead = data?.kind === 'direct' ? data.partner_read_through_id : 0;
     const lastMine = [...(data?.messages ?? [])].reverse().find((message) => !message.event && isMine(message, me));
+    // An org shows who pulled its latest message, once nothing is still on its way.
+    const lastInOrg = data?.kind === 'org' && thread.pending.length === 0 ? [...data.messages].reverse().find((message) => !message.event) : undefined;
     const marker = head;
     const unread = marker ? (data?.messages ?? []).filter((message) => message.id > marker.through && message.id <= marker.until && !message.event && !isMine(message, me)) : [];
     // As on the web, HEAD only shows when you had read something above it.
@@ -204,7 +206,7 @@ export default function ThreadScreen() {
       }
 
       const mine = isMine(message, me);
-      out.push({ type: 'message', key: `m-${message.id}`, message, mine, showsAuthor: data?.kind === 'org' && String(message.user_id) !== previousAuthor, pulled: lastMine?.id === message.id && partnerRead >= message.id });
+      out.push({ type: 'message', key: `m-${message.id}`, message, mine, showsAuthor: data?.kind === 'org' && String(message.user_id) !== previousAuthor, pulled: lastMine?.id === message.id && partnerRead >= message.id, pulledBy: data?.kind === 'org' && lastInOrg?.id === message.id ? pullsOf(data.members, message, me) : undefined });
       previousAuthor = String(message.user_id);
     }
 
@@ -550,7 +552,7 @@ export default function ThreadScreen() {
         case 'event':
           return <EventLine message={item.message} me={me} />;
         case 'message':
-          return <MessageBubble message={item.message} me={me} mine={item.mine} authors={authors} showsAuthor={item.showsAuthor} pulled={item.pulled} handlers={handlers} />;
+          return <MessageBubble message={item.message} me={me} mine={item.mine} authors={authors} showsAuthor={item.showsAuthor} pulled={item.pulled} pulledBy={item.pulledBy} handlers={handlers} />;
         case 'pending':
           return <PendingBubble message={item.message} authors={authors} onRetry={thread.retry} onDiscard={thread.discard} />;
       }

@@ -97,6 +97,23 @@ function LinkCard({ preview, width }: { preview: LinkPreview; width: number }) {
   );
 }
 
+/** Who pulled an org message, as small stacked avatars, or "everyone" once the whole org has. */
+function PulledBy({ users, total, ink }: { users: User[]; total: number; ink: string }) {
+  const everyone = users.length === total && total > 3;
+
+  return (
+    <View style={styles.pulledBy} accessibilityLabel={`Pulled by ${everyone ? 'everyone' : users.map((user) => `@${user.handle}`).join(', ')}`}>
+      <Text variant="mono" color={ink} style={styles.time}>· pulled by{everyone ? ' everyone' : ''}</Text>
+      {!everyone && users.slice(0, 5).map((user, index) => (
+        <View key={String(user.id ?? user.handle)} style={index > 0 && styles.stacked}>
+          <Avatar user={user} size={14} />
+        </View>
+      ))}
+      {!everyone && users.length > 5 && <Text variant="mono" color={ink} style={styles.time}>+{users.length - 5}</Text>}
+    </View>
+  );
+}
+
 export type BubbleHandlers = {
   onLongPress?: (message: Message) => void;
   onToggleReaction?: (message: Message, emoji: string) => void;
@@ -179,6 +196,7 @@ export const MessageBubble = memo(function MessageBubble({
   authors,
   showsAuthor,
   pulled = false,
+  pulledBy,
   handlers,
 }: {
   message: Message;
@@ -188,6 +206,8 @@ export const MessageBubble = memo(function MessageBubble({
   showsAuthor: boolean;
   /** Direct threads: the partner has pulled through this message. */
   pulled?: boolean;
+  /** Org threads: the members who pulled this message, out of how many could. */
+  pulledBy?: { users: User[]; total: number };
   handlers: BubbleHandlers;
 }) {
   const theme = useTheme();
@@ -245,6 +265,7 @@ export const MessageBubble = memo(function MessageBubble({
         <View style={styles.meta}>
           <Text variant="mono" color={inkOnBubble} style={[styles.time, mine && styles.timeMine]}>{timeOf(message.created_at)}</Text>
           {mine && pulled && <Text variant="mono" color={theme.primaryInk} style={[styles.time, styles.timeMine]}>· pulled</Text>}
+          {pulledBy && pulledBy.users.length > 0 && <PulledBy users={pulledBy.users} total={pulledBy.total} ink={inkOnBubble} />}
         </View>
       </Pressable>
 
@@ -328,6 +349,8 @@ const styles = StyleSheet.create({
   voice: { fontStyle: 'italic' },
   meta: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, marginTop: -2 },
   time: { fontSize: 10, lineHeight: 14, opacity: 0.6 },
+  pulledBy: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stacked: { marginLeft: -8 },
   timeMine: { opacity: 0.8 },
   spinner: { transform: [{ scale: 0.6 }], height: 14 },
   ghost: { borderLeftWidth: 3, paddingLeft: 8, paddingVertical: 2, gap: 0, opacity: 0.9 },

@@ -1,5 +1,5 @@
 import type { RemoteTarget } from './client';
-import type { ConversationSummary, Message, MessageReaction, PushAccess, ReactionUsage, User } from './types';
+import type { ConversationSummary, Message, MessageReaction, OrgMember, PushAccess, ReactionUsage, User } from './types';
 
 export type { RemoteTarget };
 
@@ -255,4 +255,11 @@ export function withOwnReaction(reactions: MessageReaction[] | undefined, me: Us
   const rest = (reactions ?? []).filter((reaction) => !(reaction.emoji === emoji && same(reaction.user_id, me)));
 
   return on ? [...rest, { user_id: String(me.id), emoji }] : rest;
+}
+
+/** The org members who pulled a message, out of everyone who could: not its author, not the reader. */
+export function pullsOf(members: OrgMember[], message: Pick<Message, 'id' | 'user_id'>, me: Pick<User, 'id'> | null | undefined): { users: User[]; total: number } {
+  const readers = members.filter((member) => String(member.user.id) !== String(message.user_id) && String(member.user.id) !== String(me?.id));
+
+  return { users: readers.filter((member) => (member.read_through_id ?? 0) >= message.id).map((member) => member.user), total: readers.length };
 }

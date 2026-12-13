@@ -27,6 +27,7 @@ import { useKeyboardShown } from '@/lib/keyboard';
 import { insertMention, mentionBeforeCaret, useMentionSuggestions } from '@/lib/mentions';
 import { useNow } from '@/lib/now';
 import { accessNotice, isMine, isMuted, messageGist, MuteChoices, orgTitle, quickReactions, targetFromParam, targetKey, typingText } from '@/lib/remotes';
+import { keepRemoteDraft, remoteDraft } from '@/lib/remote-drafts';
 import { bumpRemotesUnread, patchInbox, removeFromInbox } from '@/lib/remotes-cache';
 import { showOptions } from '@/lib/options';
 import { toast } from '@/lib/toast';
@@ -80,7 +81,7 @@ export default function ThreadScreen() {
   const usage = useQuery({ queryKey: ['reaction-usage'], queryFn: () => api.reactionUsage(), staleTime: 5 * 60_000, enabled: account.status === 'signed-in' });
   const list = useRef<FlashListRef<Row>>(null);
   const attachments = useAttachments();
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(() => remoteDraft(account.user?.id, key));
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null);
   const [acting, setActing] = useState<Message | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
@@ -100,6 +101,9 @@ export default function ThreadScreen() {
       return () => clearTimeout(timer);
     }
   }, [selection]);
+
+  // What is typed and not sent waits here for the next visit.
+  useEffect(() => keepRemoteDraft(account.user?.id, key, body), [account.user?.id, key, body]);
 
   useEffect(() => {
     if (thread.error instanceof Unauthenticated) {

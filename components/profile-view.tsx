@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRouter } from 'expo-router';
 import { Building2, CalendarDays, Clock, Ellipsis, Link as LinkIcon, MapPin, MessageSquare, Pin, Radio, Star, Terminal } from 'lucide-react-native';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Alert, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl, Share, StyleSheet, View } from 'react-native';
 
 import { AchievementsShelf } from '@/components/achievements';
 import { ActivityGraph } from '@/components/activity-graph';
@@ -20,7 +20,7 @@ import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
 import { useAccount } from '@/lib/account';
 import { compact } from '@/lib/display';
 import { showOptions } from '@/lib/options';
-import { api, ApiError, nextCursor } from '@/lib/client';
+import { api, ApiError, baseUrl, nextCursor } from '@/lib/client';
 import { useNow } from '@/lib/now';
 import { retryUnlessMissing } from '@/lib/query-client';
 import { feedRows } from '@/lib/timeline';
@@ -36,6 +36,13 @@ const Tabs: { key: Tab; label: string }[] = [
 ];
 
 const Months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** Hands a profile's web address to the share sheet. */
+export function shareProfile(handle: string) {
+  const url = `${baseUrl()}/@${handle}`;
+
+  Share.share(Platform.OS === 'ios' ? { url } : { message: url }).catch(() => {});
+}
 
 export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpenScheduled, footer, bottomInset = 0, quietErrors = false }: { username: string; onOpenConnections: (type: 'followers' | 'following') => void; onOpenStarred?: () => void; onOpenScheduled?: () => void; footer?: ReactNode; /** Outside the tabs, the home indicator's height, so the last row clears it. */ bottomInset?: number; /** Holds back the "no such user" errors while the screen checks whether the handle is an organization's. */ quietErrors?: boolean }) {
   const theme = useTheme();
@@ -84,6 +91,7 @@ export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpen
     };
 
     showOptions(handle, [
+      { label: 'Share profile', run: () => shareProfile(username) },
       { label: options[0], run: () => act(options[0]) },
       { label: 'Block', destructive: true, run: () => act('Block') },
     ]);

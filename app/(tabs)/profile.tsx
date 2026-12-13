@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Settings2 } from 'lucide-react-native';
+import { Settings2, Share2 } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Header } from '@/components/header';
-import { ProfileView } from '@/components/profile-view';
+import { ProfileView, shareProfile } from '@/components/profile-view';
 import { useTheme } from '@/constants/theme';
 import { useAccount } from '@/lib/account';
 
@@ -22,9 +22,14 @@ export default function ProfileScreen() {
       <Header
         title="Profile"
         right={
-          <Pressable onPress={() => router.push('/settings')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Settings">
-            <Settings2 size={22} color={theme.ink} strokeWidth={2} />
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable onPress={() => shareProfile(username)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Share profile">
+              <Share2 size={20} color={theme.ink} strokeWidth={2} />
+            </Pressable>
+            <Pressable onPress={() => router.push('/settings')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Settings">
+              <Settings2 size={22} color={theme.ink} strokeWidth={2} />
+            </Pressable>
+          </View>
         }
       />
       <ProfileView username={username} onOpenConnections={(type) => router.push({ pathname: '/users/[username]/[type]', params: { username, type } })} onOpenStarred={() => router.push('/starred')} onOpenScheduled={() => router.push('/scheduled')} />
@@ -34,4 +39,5 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 20 },
 });

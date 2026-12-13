@@ -69,3 +69,12 @@ export function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
     return true;
   });
 }
+
+/** The guild a hashtag in this commit names, by handle, or null when it names none. */
+export function guildForHashtag(commit: Pick<Commit, 'guild' | 'guild_mentions'>, tag: string): string | null {
+  const handle = tag.toLowerCase();
+  const mentions = commit.guild_mentions && typeof commit.guild_mentions === 'object' ? Object.values(commit.guild_mentions).filter(isBadge) : [];
+  const guilds = isBadge(commit.guild) ? [commit.guild, ...mentions] : mentions;
+
+  return guilds.find((guild) => guild.handle.toLowerCase() === handle)?.handle ?? null;
+}

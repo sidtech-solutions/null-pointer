@@ -531,8 +531,9 @@ export default function ThreadScreen() {
       onSwipeReply: open ? replyToMessage : undefined,
       onOpenReply: scrollToMessage,
       onOpenAuthor: openAuthor,
+      onOpenHashtag: (tag: string) => router.push({ pathname: '/search', params: { tag } }),
     }),
-    [open, toggleReaction, replyToMessage, scrollToMessage, openAuthor],
+    [open, toggleReaction, replyToMessage, scrollToMessage, openAuthor, router],
   );
 
   const render = useCallback(

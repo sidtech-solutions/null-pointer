@@ -1,4 +1,4 @@
-import { guildLabels, missedLabel, uniqueBy } from '../guilds';
+import { guildForHashtag, guildLabels, missedLabel, uniqueBy } from '../guilds';
 
 const laravel = { handle: 'laravel', name: 'Laravel', emoji: '🔥', icon_url: null };
 const php = { handle: 'php', name: 'PHP', emoji: '🐘', icon_url: null };
@@ -30,6 +30,18 @@ describe('guildLabels', () => {
 
   it('ignores badges without a handle', () => {
     expect(guildLabels({ guild_mentions: { broken: { name: 'x' } as never, php } })).toEqual({ guilds: [php], note: null });
+  });
+});
+
+describe('guildForHashtag', () => {
+  it('names the guild a hashtag matches, whatever its case', () => {
+    expect(guildForHashtag({ guild_mentions: { php } }, 'PHP')).toBe('php');
+    expect(guildForHashtag({ guild: laravel, guild_mentions: [] }, 'laravel')).toBe('laravel');
+  });
+
+  it('is null for any other hashtag', () => {
+    expect(guildForHashtag({ guild_mentions: { php } }, 'rust')).toBeNull();
+    expect(guildForHashtag({ guild_mentions: [] }, 'php')).toBeNull();
   });
 });
 

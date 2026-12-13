@@ -32,6 +32,8 @@ export type CommitHandlers = {
   onPastel?: (commit: Commit) => void;
   /** A guild's label opens its board. */
   onOpenGuild?: (handle: string) => void;
+  /** A hashtag that names no guild searches commits for it. */
+  onOpenHashtag?: (tag: string) => void;
   /** The guild whose board is showing: its own label is left off the rows there. */
   boardGuild?: string | null;
   /** On a board the user moderates: features the commit there, or takes the feature away. */

@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowRight, ChevronLeft, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -41,8 +41,11 @@ export default function SearchScreen() {
   const router = useRouter();
   const account = useAccount();
   const handlers = useCommitHandlers();
-  const [text, setText] = useState('');
-  const [term, setTerm] = useState('');
+  // A tapped hashtag opens the search filled in; its "#" stays out of the link, where it would cut the rest off.
+  const { q, tag } = useLocalSearchParams<{ q?: string; tag?: string }>();
+  const asked = (tag ? `#${tag}` : (q ?? '')).trim();
+  const [text, setText] = useState(asked);
+  const [term, setTerm] = useState(asked);
   const [all, setAll] = useState(false);
 
   useEffect(() => {

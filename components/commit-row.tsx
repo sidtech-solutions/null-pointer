@@ -14,7 +14,7 @@ import { RelativeTime } from '@/components/relative-time';
 import { Text } from '@/components/text';
 import { laneColor, Radius, Space, useTheme } from '@/constants/theme';
 import { relativeTime, shortHash } from '@/lib/display';
-import { guildLabels } from '@/lib/guilds';
+import { guildForHashtag, guildLabels } from '@/lib/guilds';
 import { openLink } from '@/lib/links';
 import { isOwnCommit } from '@/lib/profiles';
 import type { Commit } from '@/lib/types';
@@ -77,6 +77,12 @@ export const CommitRow = memo(function CommitRow({
   // The server says which @mentions name an organization; those open its page, the rest a profile.
   const orgMentions = commit.mentions?.filter((mention) => mention.kind === 'organization').map((mention) => mention.handle.toLowerCase()) ?? [];
   const openMention = handlers.onOpenAuthor ? (username: string) => (orgMentions.includes(username.toLowerCase()) && handlers.onOpenOrg ? handlers.onOpenOrg(username) : handlers.onOpenAuthor?.({ handle: username } as Commit['author'])) : undefined;
+  // A hashtag that names a guild opens its board; any other searches commits.
+  const openHashtag = (tag: string) => {
+    const guild = guildForHashtag(commit, tag);
+
+    return guild && handlers.onOpenGuild ? handlers.onOpenGuild(guild) : handlers.onOpenHashtag?.(tag);
+  };
   const isOwn = isOwnCommit(commit, viewerId, handlers.organizationIds);
   // A translation showing takes the body's place; its source and a way back sit under it.
   const translation = commit.translated && commit.translation?.translated ? commit.translation : null;
@@ -130,7 +136,7 @@ export const CommitRow = memo(function CommitRow({
             </Pressable>
           )}
 
-          <CommitBody body={commit.body} segments={segments} size={focused ? 17 : muted ? 14 : 15} muted={muted} numberOfLines={folded && !commit.preview_segments ? 8 : undefined} onOpenMention={openMention} onOpenLink={openLink} />
+          <CommitBody body={commit.body} segments={segments} size={focused ? 17 : muted ? 14 : 15} muted={muted} numberOfLines={folded && !commit.preview_segments ? 8 : undefined} onOpenMention={openMention} onOpenLink={openLink} onOpenHashtag={handlers.onOpenGuild || handlers.onOpenHashtag ? openHashtag : undefined} />
           {translation && (
             <View style={styles.translated}>
               <Text variant="mono" muted numberOfLines={1} style={[styles.tiny, styles.shrink]}>Translated from {translation.source_name ?? translation.source_language ?? 'another language'}</Text>

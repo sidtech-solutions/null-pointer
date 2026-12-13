@@ -92,7 +92,7 @@ export const ThreadReply = memo(function ThreadReply({
                     <Text variant="mono" muted style={styles.tiny}>·</Text>
                     <RelativeTime iso={reply.created_at} style={styles.tiny} />
                   </View>
-                  <CommitBody body={reply.body} segments={reply.body_segments} size={muted ? 14 : 15} onOpenMention={handlers.onOpenAuthor ? (username) => handlers.onOpenAuthor?.({ handle: username } as Commit['author']) : undefined} />
+                  <CommitBody body={reply.body} segments={reply.body_segments} size={muted ? 14 : 15} onOpenMention={handlers.onOpenAuthor ? (username) => handlers.onOpenAuthor?.({ handle: username } as Commit['author']) : undefined} onOpenHashtag={handlers.onOpenHashtag} />
                   <CommitMedia images={reply.images} preview={reply.link_preview} compact />
                 </Pressable>
                 <CommitActions commit={reply} viewerId={viewerId} compact={muted} withQuote={false} expandable={false} handlers={handlers} />

@@ -3,19 +3,20 @@ import { StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Fonts, Radius, useTheme } from '@/constants/theme';
+import { proseMarks } from '@/lib/hashtags';
 import { type HighlightNode, parseHighlighted, plainText } from '@/lib/highlight';
 import { groupQuotes } from '@/lib/quotes';
 import type { BodySegment, Commit } from '@/lib/types';
 import { hrefFor, linkLabel, type LinkTarget, linkTarget, UrlPattern, withoutTrailingPunctuation } from '@/lib/urls';
 
-type Run = { kind: 'text' | 'mention' | 'wordmark' | 'code'; text: string } | { kind: 'link'; text: string; href: string; target: LinkTarget };
+type Run = { kind: 'text' | 'mention' | 'wordmark' | 'code' | 'hashtag'; text: string } | { kind: 'link'; text: string; href: string; target: LinkTarget };
 
 /** A paragraph of prose (quoted when its lines started with `>`), or a fenced code block as the server highlighted it. */
 type Block = { kind: 'paragraph'; runs: Run[]; quoted: boolean } | { kind: 'code'; code: string; language: string | null; nodes: HighlightNode[] | null };
 
 const MentionOrWordmark = /((?<![\w.\/-])@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)|((?<![\p{L}\p{M}\p{N}_.\/-])\/dev\/null(?![\p{L}\p{M}\p{N}_\/-]))/gu;
 
-function proseRuns(text: string): Run[] {
+function mentionRuns(text: string): Run[] {
   const runs: Run[] = [];
   let last = 0;
 
@@ -33,6 +34,26 @@ function proseRuns(text: string): Run[] {
   if (last < text.length) {
     runs.push({ kind: 'text', text: text.slice(last) });
   }
+
+  return runs;
+}
+
+// Hashtags first, then mentions and wordmarks in what is left.
+function proseRuns(text: string): Run[] {
+  const runs: Run[] = [];
+  let last = 0;
+
+  for (const mark of proseMarks(text)) {
+    if (mark.index < last) {
+      continue;
+    }
+
+    runs.push(...mentionRuns(text.slice(last, mark.index)));
+    runs.push({ kind: 'hashtag', text: mark.text });
+    last = mark.index + mark.length;
+  }
+
+  runs.push(...mentionRuns(text.slice(last)));
 
   return runs;
 }
@@ -116,6 +137,7 @@ export const CommitBody = memo(function CommitBody({
   numberOfLines,
   onOpenMention,
   onOpenLink,
+  onOpenHashtag,
 }: {
   body: string;
   segments?: BodySegment[] | null;
@@ -124,6 +146,8 @@ export const CommitBody = memo(function CommitBody({
   numberOfLines?: number;
   onOpenMention?: (username: string) => void;
   onOpenLink?: (url: string) => void;
+  /** The tag without its "#". */
+  onOpenHashtag?: (tag: string) => void;
 }) {
   const theme = useTheme();
   const lineHeight = Math.round(size * 1.625);
@@ -160,6 +184,14 @@ export const CommitBody = memo(function CommitBody({
                     <Text key={runIndex} color={theme.primary} style={{ fontSize: size, lineHeight }} onPress={onOpenMention ? () => onOpenMention(run.text.slice(1)) : undefined}>
                       {run.text}
                     </Text>
+                  );
+                case 'hashtag':
+                  return onOpenHashtag ? (
+                    <Text key={runIndex} color={theme.primary} style={{ fontSize: size, lineHeight }} onPress={() => onOpenHashtag(run.text.slice(1))}>
+                      {run.text}
+                    </Text>
+                  ) : (
+                    run.text
                   );
                 case 'wordmark':
                   return (

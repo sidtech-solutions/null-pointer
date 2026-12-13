@@ -193,6 +193,7 @@ export function useCommitHandlers(): CommitHandlers {
       onShowOriginal: (commit) => patchCommit(queryClient, commit.id, (c) => ({ ...c, translated: false })),
       onOpenOrg: (handle) => router.push({ pathname: '/orgs/[handle]', params: { handle } }),
       onOpenGuild: (handle) => router.push({ pathname: '/guilds/[handle]', params: { handle } }),
+      onOpenHashtag: (tag) => router.push({ pathname: '/search', params: { tag } }),
       onPastel: (commit) => {
         if (pasteisLeft === 0) {
           notify('warning');

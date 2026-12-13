@@ -106,6 +106,7 @@ export type BubbleHandlers = {
   onSwipeReply?: (message: Message) => void;
   onOpenReply?: (id: number) => void;
   onOpenAuthor?: (user: User) => void;
+  onOpenHashtag?: (tag: string) => void;
 };
 
 const DoubleTapWithin = 300;
@@ -235,7 +236,7 @@ export const MessageBubble = memo(function MessageBubble({
           mine ? (
             <Text selectable color={theme.primaryInk} style={styles.bodyMine}>{message.body}</Text>
           ) : (
-            <CommitBody body={message.body} segments={message.body_segments} size={15} onOpenLink={openLink} onOpenMention={handlers.onOpenAuthor ? (username) => handlers.onOpenAuthor?.({ handle: username } as User) : undefined} />
+            <CommitBody body={message.body} segments={message.body_segments} size={15} onOpenLink={openLink} onOpenMention={handlers.onOpenAuthor ? (username) => handlers.onOpenAuthor?.({ handle: username } as User) : undefined} onOpenHashtag={handlers.onOpenHashtag} />
           )
         ) : !hasMedia && !message.voice ? (
           <Text variant="small" color={inkOnBubble} style={styles.voice}>Voice note · listen on dev-null.sh</Text>

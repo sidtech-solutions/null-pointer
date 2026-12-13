@@ -3,7 +3,7 @@ import { currentKey } from './device-key';
 import type { IssueCommand, IssueEnvironment } from './issues';
 import { randomHex } from './random';
 import { signatureHeaders } from './signer';
-import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Guild, GuildBoard, Headline, HeadlinePage, InboxPage, InboxTab, IssueSuggestion, JoinedGuild, LinkPreview, Message, MessageReaction, ModerationHistory, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
+import type { Candidate, Commit, CommitPreview, CommitThread, CommitTranslation, Connection, CurrentUser, Device, Guild, GuildBoard, Headline, HeadlinePage, IceServer, InboxPage, InboxTab, IncomingCall, IssueSuggestion, JoinedGuild, LinkPreview, Message, MessageReaction, ModerationHistory, MuteDuration, NewPoll, Notification, Organization, OrganizationPage, OrgRole, Page, Profile, ReactionUsage, RemotesFrom, ScheduledCommit, SuggestedUser, Thread, User, UserSettings } from './types';
 
 export const ProductionUrl = 'https://dev-null.sh';
 
@@ -907,6 +907,37 @@ export const api = {
   },
 
   /** A nudge with nothing to say: an event in the thread, and a push for the others. */
+  // Calls: the offer and answer the phones swap while a call rings, and relay credentials for one call.
+  async incomingCall(): Promise<IncomingCall | null> {
+    const json = await send('GET', 'remotes/call');
+
+    return json.call ?? null;
+  },
+
+  async outgoingCall(handle: string): Promise<{ answer: string | null } | null> {
+    const json = await send('GET', `remotes/@${encode(handle)}/call`);
+
+    return json.call ?? null;
+  },
+
+  async startCall(handle: string, sdp: string): Promise<void> {
+    await send('POST', `remotes/@${encode(handle)}/call`, {}, { sdp });
+  },
+
+  async answerCall(handle: string, sdp: string): Promise<void> {
+    await send('PUT', `remotes/@${encode(handle)}/call`, {}, { sdp });
+  },
+
+  async endCall(handle: string, failed = false): Promise<void> {
+    await send('DELETE', `remotes/@${encode(handle)}/call`, {}, { failed });
+  },
+
+  async callIceServers(handle: string): Promise<{ iceServers: IceServer[]; relayOnly: boolean }> {
+    const json = await send('GET', `remotes/@${encode(handle)}/call/ice-servers`);
+
+    return { iceServers: json.ice_servers ?? [], relayOnly: json.is_relay_only !== false };
+  },
+
   async pingRemote(target: RemoteTarget): Promise<Message> {
     const json = await send('POST', `${remotePath(target)}/ping`);
 

@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react-native';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { ZoomableImage } from '@/components/zoomable-image';
 import { Radius } from '@/constants/theme';
+import { saveImage } from '@/lib/save-image';
 import type { ViewerImage } from '@/lib/viewer';
 
 // A lightbox is black in both themes, as the photo apps are; these are its chrome, not theme tokens.
@@ -16,6 +17,7 @@ const Viewer = { back: '#000000', ink: '#ffffff', inkMuted: '#ececec', chrome: '
  * A commit's images full screen: swipe or use the arrows to move between
  * them, pinch or double tap to zoom the one showing, tap it or the cross to
  * close, or drag it down and let go. Android's back closes it too, as any screen.
+ * The arrow at the top left saves the one showing to the phone's photos.
  */
 export default function ImageScreen() {
   const router = useRouter();
@@ -43,6 +45,33 @@ export default function ImageScreen() {
   // Per image: loading until it paints, failed when it never will.
   const [state, setState] = useState<Record<string, 'loaded' | 'failed'>>({});
   const [leaving, setLeaving] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // Said in the viewer itself: a modal sits over the app's toasts.
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (note !== null) {
+      const timer = setTimeout(() => setNote(null), 2_600);
+
+      return () => clearTimeout(timer);
+    }
+  }, [note]);
+
+  const save = async () => {
+    if (saving || !current) {
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      setNote((await saveImage(current.url)) ? 'Saved to your photos.' : 'Allow adding photos in Settings to save images.');
+    } catch {
+      setNote('fatal: could not save the image.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const close = () => {
     if (!leaving) {
@@ -97,6 +126,18 @@ export default function ImageScreen() {
         <X size={22} color={Viewer.ink} strokeWidth={2} />
       </Pressable>
 
+      {state[current?.url ?? ''] === 'loaded' && (
+        <Pressable onPress={save} disabled={saving} style={({ pressed }) => [styles.round, styles.save, { top: insets.top + 8, opacity: pressed || saving ? 0.7 : 1 }]} hitSlop={8} accessibilityRole="button" accessibilityLabel="Save image">
+          {saving ? <ActivityIndicator size="small" color={Viewer.ink} /> : <Download size={20} color={Viewer.ink} strokeWidth={2} />}
+        </Pressable>
+      )}
+
+      {note !== null && (
+        <View style={[styles.counter, { top: insets.top + 60 }]} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Text variant="mono" color={Viewer.ink} style={styles.counterText}>{note}</Text>
+        </View>
+      )}
+
       {images.length > 1 && !zoomed && (
         <>
           <View style={[styles.counter, { top: insets.top + 14 }]} accessibilityLiveRegion="polite">
@@ -131,6 +172,7 @@ const styles = StyleSheet.create({
   status: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   round: { position: 'absolute', width: 40, height: 40, borderRadius: Radius.full, backgroundColor: Viewer.chrome, alignItems: 'center', justifyContent: 'center' },
   close: { right: 16 },
+  save: { left: 16 },
   counter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   counterText: { fontSize: 13, backgroundColor: Viewer.chrome, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, overflow: 'hidden' },
   arrow: { top: '50%', marginTop: -20 },

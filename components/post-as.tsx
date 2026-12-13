@@ -32,7 +32,7 @@ export function PostAs({ user, organizations, value, onChange, disabled = false 
             accessibilityRole="radio"
             accessibilityState={{ selected, disabled }}
             accessibilityLabel={`@${choice.who.handle}`}>
-            <Avatar user={choice.who} size={20} />
+            <Avatar user={choice.who} size={20} square={choice.handle !== null} />
             <Text variant="mono" color={selected ? theme.ink : theme.inkMuted} numberOfLines={1} style={styles.handle}>@{choice.who.handle}</Text>
           </Pressable>
         );

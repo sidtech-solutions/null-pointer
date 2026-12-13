@@ -172,7 +172,7 @@ export default function SearchScreen() {
             case 'organization':
               return (
                 <Pressable onPress={() => router.push({ pathname: '/orgs/[handle]', params: { handle: item.organization.handle } })} style={({ pressed }) => [styles.row, { borderBottomColor: theme.hairline }, pressed && { backgroundColor: theme.wash }]} accessibilityRole="button" accessibilityLabel={`@${item.organization.handle}, organization`}>
-                  <Avatar user={item.organization} size={40} lane={item.organization.lane ? laneColor(theme, item.organization.lane) : theme.primary} />
+                  <Avatar user={item.organization} size={40} square lane={item.organization.lane ? laneColor(theme, item.organization.lane) : theme.primary} />
                   <View style={styles.column}>
                     <Text variant="name" numberOfLines={1}>{item.organization.name || item.organization.handle}</Text>
                     <Text variant="mono" muted numberOfLines={1}>@{item.organization.handle}{item.organization.is_followed ? ' · following' : ''}</Text>

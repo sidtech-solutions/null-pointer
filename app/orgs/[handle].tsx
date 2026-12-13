@@ -119,7 +119,7 @@ export default function OrganizationScreen() {
           <View style={styles.top}>
             <View style={[styles.ring, { backgroundColor: lane }]}>
               <View style={[styles.ringGap, { backgroundColor: theme.surface }]}>
-                <Avatar user={{ name: data.name, handle: data.handle, avatar_url: data.avatar_url }} size={80} />
+                <Avatar user={{ name: data.name, handle: data.handle, avatar_url: data.avatar_url }} size={80} square />
               </View>
             </View>
             {signedIn && (
@@ -275,8 +275,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 15 },
   header: { paddingHorizontal: Space.gutter, paddingTop: 24, paddingBottom: 16, gap: 16 },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  ring: { width: 92, height: 92, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
-  ringGap: { width: 88, height: 88, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 92, height: 92, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  ringGap: { width: 88, height: 88, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   names: { gap: 4 },
   handle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: Radius.full },

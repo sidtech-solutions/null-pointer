@@ -647,6 +647,7 @@ export const api = {
       streaks: { longest: Number(json.streaks?.longest ?? data.streaks?.longest ?? 0), current: Number(json.streaks?.current ?? data.streaks?.current ?? 0) },
       achievements: achievements?.rank ? achievements : null,
       activity: (json.activity ?? data.activity)?.buckets ? (json.activity ?? data.activity) : null,
+      bio_profiles: json.bio_profiles ?? data.bio_profiles ?? null,
     };
   },
 

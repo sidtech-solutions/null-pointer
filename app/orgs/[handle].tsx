@@ -6,6 +6,7 @@ import { Alert, Pressable, RefreshControl, StyleSheet, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
+import { BioText } from '@/components/bio-text';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Feed, type FeedItem, feedItems } from '@/components/feed';
@@ -145,7 +146,7 @@ export default function OrganizationScreen() {
             </View>
           </View>
 
-          {data.bio ? <Text>{data.bio}</Text> : null}
+          {data.bio ? <BioText text={data.bio} /> : null}
 
           <View style={styles.facts}>
             {data.location ? <Fact icon={<MapPin size={14} color={theme.inkMuted} strokeWidth={2} />} label={data.location} /> : null}

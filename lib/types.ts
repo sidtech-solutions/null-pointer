@@ -209,6 +209,8 @@ export type Profile = {
   streaks: Streaks;
   achievements: Achievements | null;
   activity: Activity | null;
+  /** Handles the bio or company tags that have a page on dev/null, by lowercase handle. */
+  bio_profiles?: Record<string, string> | null;
 };
 
 export type Connection = { user: User; is_followed: boolean; follows_you: boolean };

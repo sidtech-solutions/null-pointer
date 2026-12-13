@@ -7,6 +7,7 @@ import { Alert, Platform, Pressable, RefreshControl, Share, StyleSheet, View } f
 import { AchievementsShelf } from '@/components/achievements';
 import { ActivityGraph } from '@/components/activity-graph';
 import { Avatar } from '@/components/avatar';
+import { BioText } from '@/components/bio-text';
 import { Button } from '@/components/button';
 import { CommitRow } from '@/components/commit-row';
 import { EmptyState } from '@/components/empty-state';
@@ -194,11 +195,11 @@ export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpen
             </View>
           </View>
 
-          {user.bio ? <Text>{user.bio}</Text> : null}
+          {user.bio ? <BioText text={user.bio} profiles={profile.data?.bio_profiles} /> : null}
 
           <View style={styles.facts}>
             {user.live ? <Fact icon={<Radio size={14} color={theme.inkMuted} strokeWidth={2} />} label={`Live now on ${platformName(user.live.platform)}`} onPress={() => openLink(user.live!.url)} /> : null}
-            {user.company ? <Fact icon={<Building2 size={14} color={theme.inkMuted} strokeWidth={2} />} label={user.company} /> : null}
+            {user.company ? <Fact icon={<Building2 size={14} color={theme.inkMuted} strokeWidth={2} />} label={user.company} profiles={profile.data?.bio_profiles} /> : null}
             {user.location ? <Fact icon={<MapPin size={14} color={theme.inkMuted} strokeWidth={2} />} label={user.location} /> : null}
             {user.website ? <Fact icon={<LinkIcon size={14} color={theme.inkMuted} strokeWidth={2} />} label={user.website.replace(/^https?:\/\//, '')} onPress={() => openLink(websiteUrl(user.website!))} /> : null}
             <Fact icon={<Terminal size={14} color={theme.inkMuted} strokeWidth={2} />} label={`github.com/${user.handle}`} onPress={() => openLink(user.github_url ?? `https://github.com/${user.handle}`)} />
@@ -306,13 +307,17 @@ export function ProfileView({ username, onOpenConnections, onOpenStarred, onOpen
   );
 }
 
-function Fact({ icon, label, onPress }: { icon: ReactNode; label: string; onPress?: () => void }) {
+function Fact({ icon, label, onPress, profiles }: { icon: ReactNode; label: string; onPress?: () => void; profiles?: Record<string, unknown> | null }) {
   const theme = useTheme();
 
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.fact} accessibilityLabel={label}>
       <View style={styles.factIcon}>{icon}</View>
-      <Text variant="small" color={onPress ? theme.primary : theme.inkMuted} numberOfLines={1} style={styles.shrink}>{label}</Text>
+      {profiles !== undefined ? (
+        <BioText text={label} profiles={profiles} variant="small" muted numberOfLines={1} style={styles.shrink} />
+      ) : (
+        <Text variant="small" color={onPress ? theme.primary : theme.inkMuted} numberOfLines={1} style={styles.shrink}>{label}</Text>
+      )}
     </Pressable>
   );
 }

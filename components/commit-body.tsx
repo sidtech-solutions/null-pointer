@@ -9,7 +9,7 @@ import { groupQuotes } from '@/lib/quotes';
 import type { BodySegment, Commit } from '@/lib/types';
 import { hrefFor, linkLabel, type LinkTarget, linkTarget, UrlPattern, withoutTrailingPunctuation } from '@/lib/urls';
 
-type Run = { kind: 'text' | 'mention' | 'wordmark' | 'code' | 'hashtag'; text: string } | { kind: 'link'; text: string; href: string; target: LinkTarget };
+type Run = { kind: 'text' | 'mention' | 'wordmark' | 'code' | 'hashtag'; text: string } | { kind: 'color'; text: string; hex: string } | { kind: 'link'; text: string; href: string; target: LinkTarget };
 
 /** A paragraph of prose (quoted when its lines started with `>`), or a fenced code block as the server highlighted it. */
 type Block = { kind: 'paragraph'; runs: Run[]; quoted: boolean } | { kind: 'code'; code: string; language: string | null; nodes: HighlightNode[] | null };
@@ -38,7 +38,7 @@ function mentionRuns(text: string): Run[] {
   return runs;
 }
 
-// Hashtags first, then mentions and wordmarks in what is left.
+// Colours and hashtags first, then mentions and wordmarks in what is left.
 function proseRuns(text: string): Run[] {
   const runs: Run[] = [];
   let last = 0;
@@ -49,7 +49,7 @@ function proseRuns(text: string): Run[] {
     }
 
     runs.push(...mentionRuns(text.slice(last, mark.index)));
-    runs.push({ kind: 'hashtag', text: mark.text });
+    runs.push(mark.kind === 'color' ? { kind: 'color', text: mark.text, hex: mark.value } : { kind: 'hashtag', text: mark.text });
     last = mark.index + mark.length;
   }
 
@@ -192,6 +192,14 @@ export const CommitBody = memo(function CommitBody({
                     </Text>
                   ) : (
                     run.text
+                  );
+                case 'color':
+                  // A square glyph in the colour itself, then its value.
+                  return (
+                    <NativeText key={runIndex}>
+                      <NativeText style={{ color: run.hex }}>■ </NativeText>
+                      {run.text}
+                    </NativeText>
                   );
                 case 'wordmark':
                   return (

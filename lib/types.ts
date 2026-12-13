@@ -113,7 +113,7 @@ export type ReplyPreview = {
 export type CommitImage = { id?: string; url: string; width?: number; height?: number; description?: string | null };
 
 /** A link the web plays in place, like a YouTube video: who serves it, what kind it is, and a still to show before it plays. */
-export type LinkEmbed = { provider: string; kind: 'video' | 'audio' | string; src: string; aspect_ratio?: string | null; height?: number | null; poster?: string | null };
+export type LinkEmbed = { provider: string; kind: 'video' | 'audio' | string; src: string; aspect_ratio?: string | null; height?: number | null; poster?: string | null; title?: string | null; author?: string | null };
 
 export type LinkPreview = { url: string; title?: string | null; description?: string | null; image_url?: string | null; site_name?: string | null; /** The server has not fetched the page yet; ask again for the card. */ is_pending?: boolean; embed?: LinkEmbed | null };
 

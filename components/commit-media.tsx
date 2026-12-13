@@ -8,6 +8,7 @@ import { Radius, Space, useTheme } from '@/constants/theme';
 import type { CommitImage, LinkPreview } from '@/lib/types';
 import { viewerParams } from '@/lib/viewer';
 import { openLink } from '@/lib/links';
+import { scrapedTitle, useVideoDetails } from '@/lib/video-details';
 
 export function CommitMedia({ images, preview, compact = false }: { images?: CommitImage[]; preview?: LinkPreview | null; compact?: boolean }) {
   const theme = useTheme();
@@ -18,8 +19,13 @@ export function CommitMedia({ images, preview, compact = false }: { images?: Com
   const view = (image: CommitImage) => router.push({ pathname: '/image', params: viewerParams(shown.map((candidate) => ({ url: candidate.url, alt: candidate.description })), shown.indexOf(image)) });
 
   // A page without an image of its own may still be a video with a still, which the card shows under a play mark.
-  const poster = preview?.image_url || preview?.embed?.poster || null;
+  // A YouTube card names its video and channel, from devnull when it sends them, else from YouTube.
+  const video = useVideoDetails(preview);
+  const poster = preview?.image_url || preview?.embed?.poster || video?.thumbnail || null;
   const plays = preview?.embed?.kind === 'video' && Boolean(poster);
+  const youtube = preview?.embed?.provider?.toLowerCase() === 'youtube';
+  const title = preview?.embed?.title || video?.title || (youtube ? scrapedTitle(preview?.title) : preview?.title) || null;
+  const author = preview?.embed?.author || video?.author || null;
 
   if (shown.length === 0 && !preview?.url) {
     return null;
@@ -60,7 +66,7 @@ export function CommitMedia({ images, preview, compact = false }: { images?: Com
       )}
 
       {preview?.url && (
-        <Pressable onPress={() => openLink(preview.url)} style={[styles.card, { borderColor: theme.hairline }]} accessibilityRole="link" accessibilityLabel={preview.title ?? preview.url}>
+        <Pressable onPress={() => openLink(preview.url)} style={[styles.card, { borderColor: theme.hairline }]} accessibilityRole="link" accessibilityLabel={title ?? preview.url}>
           {poster && !compact && (
             <View>
               <Image source={{ uri: poster }} style={{ width: '100%', height: Math.round((width - 2) * 0.5), backgroundColor: theme.wash }} contentFit="cover" cachePolicy="disk" recyclingKey={poster} transition={0} />
@@ -76,9 +82,10 @@ export function CommitMedia({ images, preview, compact = false }: { images?: Com
           <View style={styles.cardBody}>
             <Text variant="mono" muted numberOfLines={1} style={styles.site}>
               {preview.site_name || preview.embed?.provider || hostOf(preview.url)}
+              {author ? ` · ${author}` : ''}
             </Text>
-            {preview.title ? (
-              <Text variant="name" numberOfLines={2} style={styles.title}>{preview.title}</Text>
+            {title ? (
+              <Text variant="name" numberOfLines={2} style={styles.title}>{title}</Text>
             ) : null}
             {preview.description && !compact ? (
               <Text variant="small" muted numberOfLines={2}>{preview.description}</Text>
